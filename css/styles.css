@@ -64,6 +64,7 @@
 
   /* Type scale */
   --text-tiny: 0.85rem;
+  --text-micro: 0.8rem;    /* secondary detail lines on the Precursors card (dates, threads) */
   --text-small: 0.9rem;
   --text-medium: 1.7rem;   /* (was --textbasetrue/1rem) */
   --text-base: 1.1rem;     /* formerly --text-medium; now the default text size */
@@ -2431,6 +2432,8 @@ a.post-tag:focus-visible { color: var(--ink); }
    toolbar (and the line under it) stays the same height in both views. */
 .list-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; min-height: 32px; }
 .list-tools[hidden] { display: none; }
+.tl-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; min-height: 32px; }
+.tl-tools[hidden] { display: none; }
 /* Threads is a graph-only control (like the clock): hidden in List view, where
    the category + sort dropdowns take its place on the right. */
 .thread-filter.is-list-hidden { display: none; }
@@ -3042,7 +3045,7 @@ body.is-graph-faux-fs { overflow: hidden; }
 }
 /* Hairline between the title block and the metadata. */
 .detail-rule {
-  margin: 10px 0;
+  margin: 10px 0 12px;   /* 12px below: same gap as every section line to its content */
   border: 0;
   border-top: 1px solid var(--line);
 }
@@ -3055,16 +3058,21 @@ body.is-graph-faux-fs { overflow: hidden; }
   margin: 14px 0 6px;
   padding: 2px 0 2px 14px;
   line-height: 1.5;
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--line);
   font-family: var(--font-serif);
   font-style: italic;
   color: var(--ink);
 }
 
 /* "Discovered via" list when a node has more than one discovery path. */
-.detail-discovered { margin-top: 8px; }
-.detail-dv-list { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); font-size: var(--text-tiny); }
-.detail-dv-list li + li { margin-top: 6px; }
+.detail-discovered { margin-top: 0; }
+.detail-dv-list { list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: var(--text-tiny); }
+.detail-dv-list li + li { margin-top: 8px; }
+.detail-dv-list .detail-meta-note { margin: 8px 0 2px; }
+.detail-dv-name { font-size: var(--text-small); }
+.detail-dv-sub { font-size: var(--text-micro); color: var(--muted); }   /* the dates line under a source */
+.detail-dv-when, .detail-dv-list .detail-conn-thread { margin-top: 2px; }
+
 /* Date ("· <engaged> · Aware <date>") rides inline on the "Discovered via" line;
    only the thread drops to its own line below. Both muted; the thread line is
    small in the single-entry meta block and tiny in the multi-path list. */
@@ -3095,9 +3103,23 @@ body.is-graph-faux-fs { overflow: hidden; }
   min-height: 0;
   overflow-y: auto;
 }
-.detail-conn { padding: 8px 0; }
+.detail-conn { position: relative; padding: 4px 0 4px 12px; }   /* indented under its section heading; no dividers, tight */
+/* "Led to" rows: a small ↳ leads into each discovery's name; the name and its
+   thread line both sit just right of it. */
+.detail-conn.is-discovery { padding-left: 20px; }
+.detail-conn.is-discovery::before {
+  content: "↳";
+  position: absolute;
+  left: 2px;
+  top: 4px;   /* matches the row's top padding */
+  color: var(--muted);
+}
+.detail-conn.is-discovery:first-child::before { top: 0; }
+/* A lone "Led to" row carries its label inline, so no ↳ or indent. */
+.detail-conn.is-discovery.is-single { padding-left: 0; }
+.detail-conn.is-discovery.is-single::before { display: none; }
 .detail-conn:first-child { padding-top: 0; }
-.detail-conn + .detail-conn { border-top: 1px solid var(--line-light); }
+
 .detail-conn-rel {
   font-size: var(--text-tiny);
   font-weight: var(--weight-semibold);
@@ -3122,7 +3144,7 @@ body.is-graph-faux-fs { overflow: hidden; }
 }
 .detail-conn-main:hover,
 .detail-conn-main:focus-visible { text-decoration: underline; outline: none; }
-/* The inline discovery source ("Discovered via"): green is its resting cue. */
+/* The inline discovery source ("Discovered via"): coloured by its category (set inline). */
 .detail-source-link {
   cursor: pointer;
   color: var(--accent);
@@ -3140,8 +3162,7 @@ body.is-graph-faux-fs { overflow: hidden; }
 .detail-conn-note { margin-top: 3px; color: var(--muted); }
 /* Thread line ("↳ THREAD: x"). Muted like the note, its own line: uppercase key,
    lowercase value. The ↳ glyph sits low, so nudge it up to align with the text. */
-.detail-conn-thread { margin-top: 3px; color: var(--muted); font-size: var(--text-tiny); }
-.detail-conn-thread .thread-arrow { position: relative; top: -4px; }
+.detail-conn-thread { margin-top: 2px; color: var(--muted); font-size: var(--text-micro); }   /* details sit a step below their name */
 /* Thread name link (in "Discovered via" and "Led to" thread sub-lines): bold and
    clickable; underline on hover/focus, then selects the thread. */
 .detail-thread-link {
@@ -3840,11 +3861,11 @@ body.is-graph-faux-fs { overflow: hidden; }
    under the cursor would shift and the hover would flicker. */
 .tl-top {
   flex: none;
-  height: 52px;
+  height: 44px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 12px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--line-light);
   overflow: hidden;
 }
@@ -3853,7 +3874,8 @@ body.is-graph-faux-fs { overflow: hidden; }
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
+  line-height: 1.3;
   font-size: var(--text-small);
   color: var(--ink);
 }
@@ -3870,10 +3892,11 @@ body.is-graph-faux-fs { overflow: hidden; }
   text-decoration-color: var(--line);
   text-underline-offset: 3px;
 }
-.tl-trail-link:hover { color: var(--accent); text-decoration-color: currentColor; }
+.tl-trail-link:hover { color: var(--cat, var(--ink)); text-decoration-color: currentColor; }
 .tl-chain strong { font-weight: 700; }
 .tl-hint { color: var(--muted); }
-.tl-arrow { color: var(--muted); }
+.tl-arrow { color: var(--muted); margin: 0 3px; }
+.tl-more { color: var(--muted); font-size: var(--text-tiny); cursor: default; }
 .tl-led { color: var(--muted); font-size: var(--text-tiny); }
 .tl-scroll {
   flex: 1 1 auto;

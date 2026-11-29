@@ -6,7 +6,6 @@
     ],
     "People and places": [
       "person",
-      "director",
       "school",
       "class",
       "platform"
@@ -16,34 +15,29 @@
       "writer",
       "philosopher"
     ],
-    "Films": [
-      "film"
+    "Films and directors": [
+      "film",
+      "director"
     ]
   },
   "categoryColors": {
     "Music": "#c4623a",
     "People and places": "#8a63ad",
     "Books and writers": "#3f9471",
-    "Films": "#4676b3"
+    "Films and directors": "#4676b3"
   },
   "nodes": [
     {
-      "id": "lewis-mere-christianity",
-      "label": "Mere Christianity",
-      "kind": "book",
-      "creator": "C. S. Lewis",
+      "id": "roberta-flack",
+      "label": "Roberta Flack",
+      "kind": "musician",
       "discovered_via": [
         {
-          "source": "cs-lewis",
-          "engagedDate": "2024-10-28",
-          "thread": "Faith"
+          "source": "joni-mitchell",
+          "engagedDate": "2026-11-28",
+          "note": "Covered Will You Still Love Me and Midnight Cowboy"
         }
       ]
-    },
-    {
-      "id": "cs-lewis",
-      "label": "C. S. Lewis",
-      "kind": "writer"
     },
     {
       "id": "o-brother-where-art-thou-2000",
@@ -154,7 +148,7 @@
         {
           "source": "joni-mitchell",
           "engagedDate": "2026-11-24",
-          "note": "followed folk counterpoint harmony back to the origin"
+          "note": "followed folk counterpoint harmony (Judee Sill) back to the origin"
         }
       ]
     },
@@ -167,7 +161,8 @@
         {
           "source": "blow-out-1981",
           "engagedDate": "2026-11-23",
-          "thread": "70s paranoia"
+          "thread": "70s paranoia",
+          "note": "Wes recommendation"
         }
       ]
     },
@@ -220,7 +215,8 @@
       "kind": "writer",
       "discovered_via": [
         {
-          "source": "rvh",
+          "source": "gaffney-fws",
+          "awareDate": "2024-04",
           "engagedDate": "2026-11-03",
           "thread": "Time and loss",
           "note": "First aware through Gaffney FWS, rediscovered Spring and Fall"
@@ -329,7 +325,7 @@
           "source": "rvh",
           "engagedDate": "2026-10-16",
           "thread": "Poetry",
-          "note": "Discussion on The Sublime, somehow"
+          "note": "Discussion on Warner, The Sublime, and started his Preface"
         }
       ]
     },
@@ -354,19 +350,6 @@
         {
           "source": "between-worlds-2026",
           "engagedDate": "2026-10",
-          "thread": "Arab Israeli conflict"
-        }
-      ]
-    },
-    {
-      "id": "munich-2005",
-      "label": "Munich (2005)",
-      "kind": "film",
-      "creator": "Steven Spielberg",
-      "discovered_via": [
-        {
-          "source": "between-worlds-2026",
-          "awareDate": "2026-10",
           "thread": "Arab Israeli conflict"
         }
       ]
@@ -407,24 +390,8 @@
       "discovered_via": [
         {
           "source": "rvh",
-          "engagedDate": "2026-09-23"
-        }
-      ]
-    },
-    {
-      "id": "dostoevsky-crime-and-punishment",
-      "label": "Crime and Punishment",
-      "kind": "book",
-      "discovered_via": [
-        {
-          "source": "fyodor-dostoevsky",
-          "engagedDate": "2026-09-07"
-        }
-      ],
-      "connections": [
-        {
-          "to": "pickpocket-1959",
-          "relationship": "influence"
+          "engagedDate": "2026-09-23",
+          "note": "Gifted copy, encouraged to explore beyond academic writing"
         }
       ]
     },
@@ -590,19 +557,6 @@
       ]
     },
     {
-      "id": "cold-water-1994",
-      "label": "Cold Water (1994)",
-      "kind": "film",
-      "creator": "Olivier Assayas",
-      "discovered_via": [
-        {
-          "source": "mahjong-1996",
-          "engagedDate": "2026-06-04",
-          "thread": "Virginie Ledoyen"
-        }
-      ]
-    },
-    {
       "id": "four-nights-of-a-dreamer-1971",
       "label": "Four Nights of a Dreamer (1971)",
       "kind": "film",
@@ -614,38 +568,12 @@
       ]
     },
     {
-      "id": "mahjong-1996",
-      "label": "Mahjong (1996)",
-      "kind": "film",
-      "creator": "Edward Yang",
-      "discovered_via": [
-        {
-          "source": "letterboxd",
-          "engagedDate": "2026-05-23"
-        }
-      ]
-    },
-    {
-      "id": "the-conformist-1970",
-      "label": "The Conformist (1970)",
-      "kind": "film",
-      "creator": "Bernardo Bertolucci",
-      "discovered_via": [
-        {
-          "source": "the-parallax-view-1974",
-          "engagedDate": "2026-05-21",
-          "thread": "70s paranoia"
-        }
-      ]
-    },
-    {
       "id": "pickpocket-1959",
       "label": "Pickpocket (1959)",
       "kind": "film",
       "discovered_via": [
         {
           "source": "le-samourai-1967",
-          "awareDate": "2026-04",
           "engagedDate": "2026-05-18",
           "thread": "lone operator",
           "note": "Bresson/Melville ascetic dialogue"
@@ -740,10 +668,6 @@
           "relationship": "authorship"
         },
         {
-          "to": "dostoevsky-crime-and-punishment",
-          "relationship": "authorship"
-        },
-        {
           "to": "camus-the-myth-of-sisyphus",
           "relationship": "influence",
           "note": "Camus directly cites Dostoevsky in the Myth of Sisyphus."
@@ -802,7 +726,8 @@
           "source": "the-parallax-view-1974",
           "awareDate": "2023-04",
           "engagedDate": "2026-04-15",
-          "thread": "70s paranoia"
+          "thread": "70s paranoia",
+          "note": "picked up paranoia thread in Copenhagen"
         }
       ],
       "connections": [
@@ -831,11 +756,6 @@
           "to": "ghost-dog-1999",
           "relationship": "influence",
           "note": "Jarmusch built Ghost Dog on Le Samouraï's lone-hitman code and stillness."
-        },
-        {
-          "to": "the-conformist-1970",
-          "relationship": "influence",
-          "note": "Main character is a Jef Costello cosplayer."
         },
         {
           "to": "pickpocket-1959",
@@ -1074,6 +994,17 @@
         {
           "source": "college",
           "engagedDate": "2026-01"
+        }
+      ]
+    },
+    {
+      "id": "gaffney-fws",
+      "label": "Gaffney FWS",
+      "kind": "class",
+      "discovered_via": [
+        {
+          "source": "college",
+          "engagedDate": "2024-01"
         }
       ]
     },

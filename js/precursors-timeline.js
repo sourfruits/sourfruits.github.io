@@ -16,20 +16,20 @@
 
 // Bands, top to bottom. Each lists the `kind` values it holds; any kind not
 // listed lands in the last band ("Other"). Edit freely.
-// Smaller bands go on top, so a tall band (Films) can never push them out of
+// Smaller bands go on top, so a tall band (Films and directors) can never push them out of
 // view at the bottom of the box.
 let TL_LANES = [   // default; replaced by the categories in precursors.txt (tlSetLanes)
   { name: "Music", kinds: ["musician", "album"] },
-  { name: "People and places", kinds: ["person", "director", "school", "class", "platform"] },
+  { name: "People and places", kinds: ["person", "school", "class", "platform"] },
   { name: "Books and writers", kinds: ["book", "writer", "philosopher"] },
-  { name: "Films", kinds: ["film"] },
+  { name: "Films and directors", kinds: ["film", "director"] },
   { name: "Other", kinds: [] },   // anything not listed above (new kinds land here)
 ];
 const TL_COL_W = 156;         // px per month (or year-only) column
 const TL_FOLD_W = 84;         // px for a folded year
 const TL_ROW_H = 22;          // px per entry line
 const TL_BOTTOM_GAP = 30;     // px kept clear under the last band (scrollbar + full-screen button)
-const TL_LANE_PAD = 10;       // px above/below each band's entries
+const TL_LANE_PAD = 8;        // px above/below each band's entries
 const TL_GUTTER = 110;        // px for the band names on the left (sticky)
 const TL_TREE_STEP = 14;    // px each tree level is indented inside a month
 const TL_HEAD_H = 30;         // px for the month headings on top (the year sits in the corner)
@@ -207,6 +207,17 @@ function tlTreeRows(inLane, links, order) {
 // never breaking a tree (an entry stays in the same sub-column as what it
 // led to), unless one tree alone is taller than maxRows.
 function tlPack(rows, maxRows) {
+  // When a month has to split, split it evenly (3 + 3, not 5 + 1): use the
+  // shortest columns that still need no more sub-columns than maxRows does.
+  const first = tlPackGreedy(rows, maxRows);
+  if (first.subs < 2) return first;
+  for (let m = Math.ceil(rows.length / first.subs); m < maxRows; m++) {
+    const even = tlPackGreedy(rows, m);
+    if (even.subs <= first.subs) return even;
+  }
+  return first;
+}
+function tlPackGreedy(rows, maxRows) {
   const groups = [];
   rows.forEach((r) => { if (r.depth === 0 || !groups.length) groups.push([]); groups[groups.length - 1].push(r); });
   const place = {};
@@ -303,14 +314,19 @@ function renderTimeline() {
     return { cols, laneRows, bandsH };
   }
 
-  // Fit to the box: use the most rows per month that still fits the height
-  // (fewer sub-columns = less sideways scrolling), then share any space left
-  // over evenly between the bands so they always reach the bottom.
+  // Simple rule, fixed box: start with every band as tall as its busiest
+  // month (nothing splits). If that's too tall for the box, take one row off
+  // the tallest band, again and again until it fits; months in a trimmed band
+  // split into side-by-side columns. Space left over is shared evenly between
+  // the bands so they reach the bottom.
   const avail = Math.max(0, scroller.clientHeight - TL_HEAD_H - TL_BOTTOM_GAP);
-  let lay = null;
-  for (let rows = 40; rows >= 2; rows--) {
-    lay = layoutFor(TL_LANES.map(() => rows));
-    if (lay.bandsH <= avail) break;
+  const caps = layoutFor(TL_LANES.map(() => Infinity)).laneRows.slice();
+  let lay = layoutFor(caps);
+  while (lay.bandsH > avail) {
+    const tallest = caps.indexOf(Math.max(...caps));
+    if (caps[tallest] <= 1) break;
+    caps[tallest]--;
+    lay = layoutFor(caps);
   }
   const { cols, laneRows } = lay;
   const extra = usedCount ? Math.max(0, avail - lay.bandsH) / usedCount : 0;
@@ -695,9 +711,12 @@ function timelinePaint() {
 
   timelineEdges();
 
-  // Trail strip (fixed height — it must never resize, or the entries under the
-  // cursor would shift and the hover would flicker): the chain back to its
-  // origin, shortened to "first → … → last three" when long, then what it led to.
+  // Trail strip (fixed height, one line — it must never resize, or the entries
+  // under the cursor would shift and the hover would flicker):
+  //   origin → … → parent → **entry** → first thing it led to  +N
+  // The origin and the entry are always shown, with only the entry's parent
+  // between them ("…" stands for the rest); if even that is too long, the
+  // parent folds into "…" as well.
   const trail = document.getElementById("tl-trail");
   if (!id) {
     trail.innerHTML = `<span class="tl-chain tl-hint">Hover or click an entry to see where it came from.</span>`;
@@ -707,18 +726,31 @@ function timelinePaint() {
   let cur = id;
   const seen = new Set();
   while (cur && !seen.has(cur)) { seen.add(cur); chain.unshift(cur); cur = (up[cur] || [])[0]; }
-  const name = (nid) => escapeHTML((nodeById[nid] || {}).label || nid);
+  const label = (nid) => (nodeById[nid] || {}).label || nid;
+  const name = (nid) => escapeHTML(label(nid));
   // Every other name in the trail is a link: click it to open that entry.
-  const link = (nid) => `<button type="button" class="tl-trail-link" data-node-id="${escapeHTML(nid)}">${name(nid)}</button>`;
-  const before = chain.slice(0, -1).map(link);
-  const shownBefore = before.length > 3 ? ["…", ...before.slice(-2)] : before;
-  const led = (down[id] || []).map(link);
-  // The path before the entry may truncate; the entry's own name never does.
-  trail.innerHTML =
-    `<span class="tl-chain" title="${escapeHTML(chain.map((nid) => (nodeById[nid] || {}).label || nid).join(" → "))}">` +
-      (shownBefore.length ? `${shownBefore.join(` <span class="tl-arrow">→</span> `)} <span class="tl-arrow">→</span> ` : "") +
-      `<strong>${name(id)}</strong></span>` +
-    `<span class="tl-led">${led.length ? `Led to ${led.join(", ")}` : "Hasn't led anywhere yet"}</span>`;
+  // Names stay black; hovering one shows its category's colour (its dot's colour).
+  const tint = (nid) => (nodeById[nid] ? ` style="--cat:${nodeColor(nodeById[nid])}"` : "");
+  const link = (nid) => `<button type="button" class="tl-trail-link"${tint(nid)} data-node-id="${escapeHTML(nid)}">${name(nid)}</button>`;
+  const arrow = ` <span class="tl-arrow">→</span> `;
+  const before = chain.slice(0, -1);
+  const led = down[id] || [];
+  const right = led.length
+    ? arrow + link(led[0]) +
+      (led.length > 1 ? ` <span class="tl-more" title="Also led to ${escapeHTML(led.slice(1).map(label).join(", "))}">+${led.length - 1}</span>` : "")
+    : "";
+  const render = (hidden) => {
+    const left = hidden ? [link(before[0]), `<span class="tl-arrow">…</span>`, ...before.slice(1 + hidden).map(link)] : before.map(link);
+    trail.innerHTML =
+      `<span class="tl-chain" title="${escapeHTML([...chain.map(label), ...led.slice(0, 1).map(label)].join(" → "))}">` +
+        (left.length ? left.join(arrow) + arrow : "") +
+        `<strong>${name(id)}</strong>${right}</span>`;
+  };
+  // At most origin → … → parent before the entry; fold more only if it still won't fit.
+  render(Math.max(0, before.length - 2));
+  const fits = () => { const c = trail.firstElementChild; return !c || c.scrollWidth <= c.clientWidth + 1; };
+  // Fold names after the origin until it fits (down to "origin → … → entry").
+  for (let hidden = Math.max(1, before.length - 1); !fits() && hidden <= before.length - 1; hidden++) render(hidden);
 }
 
 // Edge markers: when the selected/hovered entry's direct connections sit
@@ -853,8 +885,11 @@ function timelineReveal(id, force, key) {
   const sr = scroller.getBoundingClientRect(), er = el.getBoundingClientRect();
   const vert = document.getElementById("timeline-view").classList.contains("is-vertical");
   const left = sr.left + (vert ? TL_V_GUTTER : TL_GUTTER), right = sr.right, top = sr.top + (vert ? TL_V_HEAD : 0), bottom = sr.bottom;
-  const visible = er.left >= left && er.right <= right && er.top >= top && er.bottom <= bottom;
-  if (visible) return;
+  // Leave it be if it's fully readable; only when it's off-screen, cut off, or
+  // inside the ~40px fade at an edge, glide it to the middle.
+  const mx = vert ? 0 : 40, my = vert ? 40 : 0;
+  const comfy = er.left >= left + mx && er.right <= right - mx && er.top >= top + my && er.bottom <= bottom - my;
+  if (comfy) return;
   scroller.scrollTo({
     left: scroller.scrollLeft + (er.left - left) - ((right - left) - er.width) / 2,
     top: scroller.scrollTop + (er.top - top) - ((bottom - top) - er.height) / 2,
@@ -927,7 +962,7 @@ function timelineReveal(id, force, key) {
 
 
   // The key doubles as a filter: click "Engaged" or "Aware" to fade those dots.
-  view.querySelectorAll(".tl-key-btn").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tl-key-btn").forEach((b) => b.addEventListener("click", () => {
     const k = b.dataset.kind;
     tlState.fade[k] = !tlState.fade[k];
     b.setAttribute("aria-pressed", tlState.fade[k] ? "false" : "true");

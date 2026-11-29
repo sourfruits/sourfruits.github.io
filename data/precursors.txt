@@ -83,20 +83,15 @@
 
 ## categories
 Music: musician, album | #c4623a
-People and places: person, director, school, class, platform | #8a63ad
+People and places: person, school, class, platform | #8a63ad
 Books and writers: book, writer, philosopher | #3f9471
-Films: film | #4676b3
+Films and directors: film, director | #4676b3
 
-### lewis-mere-christianity
-label: Mere Christianity
-kind: book
-creator: C. S. Lewis
+### roberta-flack
+label: Roberta Flack
+kind: musician
 discovered:
-  - source: cs-lewis, engaged: 2024-10-28, thread: Faith
-
-### cs-lewis
-label: C. S. Lewis
-kind: writer
+  - source: joni-mitchell, engaged: 2026-11-28, note: Covered Will You Still Love Me and Midnight Cowboy
 
 ### o-brother-where-art-thou-2000
 label: O Brother, Where Art Thou? (2000)
@@ -146,14 +141,14 @@ discovered:
 label: J. S. Bach
 kind: musician
 discovered:
-  - source: joni-mitchell, engaged: 2026-11-24, note: followed folk counterpoint harmony back to the origin
+  - source: joni-mitchell, engaged: 2026-11-24, note: followed folk counterpoint harmony (Judee Sill) back to the origin
 
 ### rear-window-1954
 label: Rear Window (1954)
 kind: film
 creator: Alfred Hitchcock
 discovered:
-  - source: blow-out-1981, engaged: 2026-11-23, thread: 70s paranoia
+  - source: blow-out-1981, engaged: 2026-11-23, thread: 70s paranoia, note: Wes recommendation
 
 ### walt-whitman
 label: Walt Whitman
@@ -179,7 +174,7 @@ discovered:
 label: Gerard Manley Hopkins
 kind: writer
 discovered:
-  - source: rvh, engaged: 2026-11-03, thread: Time and loss, note: "First aware through Gaffney FWS, rediscovered Spring and Fall"
+  - source: gaffney-fws, aware: 2024-04, engaged: 2026-11-03, thread: Time and loss, note: "First aware through Gaffney FWS, rediscovered Spring and Fall"
 
 ### hopkins-poems-and-prose
 label: Poems and Prose
@@ -234,7 +229,7 @@ discovered:
 label: William Wordsworth
 kind: writer
 discovered:
-  - source: rvh, engaged: 2026-10-16, note: "Discussion on The Sublime, somehow", thread: Poetry
+  - source: rvh, engaged: 2026-10-16, note: "Discussion on Warner, The Sublime, and started his Preface", thread: Poetry
 
 ### out-of-the-past-1947
 label: Out of the Past (1947)
@@ -248,13 +243,6 @@ label: Edward Said
 kind: writer
 discovered:
   - source: between-worlds-2026, engaged: 2026-10, thread: Arab Israeli conflict
-
-### munich-2005
-label: Munich (2005)
-kind: film
-creator: Steven Spielberg
-discovered:
-  - source: between-worlds-2026, aware: 2026-10, thread: Arab Israeli conflict
 
 ### the-dupes-1972
 label: The Dupes (1972)
@@ -275,15 +263,7 @@ label: But Beautiful
 kind: book
 creator: Geoff Dyer
 discovered:
-  - source: rvh, engaged: 2026-09-23
-
-### dostoevsky-crime-and-punishment
-label: Crime and Punishment
-kind: book
-connections:
-  - to: pickpocket-1959, relationship: influence
-discovered:
-  - source: fyodor-dostoevsky, engaged: 2026-09-07
+  - source: rvh, engaged: 2026-09-23, note: "Gifted copy, encouraged to explore beyond academic writing"
 
 ### intro-to-film-noir
 label: Intro to Film Noir
@@ -367,38 +347,17 @@ creator: Wayne Wang
 discovered:
   - source: letterboxd, engaged: 2026-06-09
 
-### cold-water-1994
-label: Cold Water (1994)
-kind: film
-creator: Olivier Assayas
-discovered:
-  - source: mahjong-1996, engaged: 2026-06-04, thread: Virginie Ledoyen
-
 ### four-nights-of-a-dreamer-1971
 label: Four Nights of a Dreamer (1971)
 kind: film
 discovered:
   - source: dostoevsky-white-nights, engaged: 2026-05-24
 
-### mahjong-1996
-label: Mahjong (1996)
-kind: film
-creator: Edward Yang
-discovered:
-  - source: letterboxd, engaged: 2026-05-23
-
-### the-conformist-1970
-label: The Conformist (1970)
-kind: film
-creator: Bernardo Bertolucci
-discovered:
-  - source: the-parallax-view-1974, engaged: 2026-05-21, thread: 70s paranoia
-
 ### pickpocket-1959
 label: Pickpocket (1959)
 kind: film
 discovered:
-  - source: le-samourai-1967, aware: 2026-04, engaged: 2026-05-18, thread: lone operator, note: Bresson/Melville ascetic dialogue
+  - source: le-samourai-1967, engaged: 2026-05-18, thread: lone operator, note: Bresson/Melville ascetic dialogue
 
 ### dostoevsky-white-nights
 label: White Nights
@@ -437,7 +396,6 @@ kind: writer
 connections:
   - to: dostoevsky-notes-from-underground, relationship: authorship
   - to: dostoevsky-white-nights, relationship: authorship
-  - to: dostoevsky-crime-and-punishment, relationship: authorship
   - to: camus-the-myth-of-sisyphus, relationship: influence, note: Camus directly cites Dostoevsky in the Myth of Sisyphus.
 discovered:
   - source: dostoevsky-notes-from-underground, engaged: 2026-05
@@ -467,7 +425,7 @@ creator: Francis Ford Coppola
 connections:
   - to: the-parallax-view-1974, relationship: thematic
 discovered:
-  - source: the-parallax-view-1974, aware: 2023-04, engaged: 2026-04-15, thread: 70s paranoia
+  - source: the-parallax-view-1974, aware: 2023-04, engaged: 2026-04-15, thread: 70s paranoia, note: picked up paranoia thread in Copenhagen
 
 ### le-samourai-1967
 label: Le Samouraï (1967)
@@ -475,7 +433,6 @@ kind: film
 creator: Jean-Pierre Melville
 connections:
   - to: ghost-dog-1999, relationship: influence, note: Jarmusch built Ghost Dog on Le Samouraï's lone-hitman code and stillness.
-  - to: the-conformist-1970, relationship: influence, note: Main character is a Jef Costello cosplayer.
   - to: pickpocket-1959, relationship: thematic
   - to: the-conversation-1974, relationship: thematic, note: Existentialist studies of lone operators who build their identity around mastery of their craft
 discovered:
@@ -589,6 +546,12 @@ label: Study abroad, Copenhagen
 kind: school
 discovered:
   - engaged: 2026-01, source: college
+
+### gaffney-fws
+label: Gaffney FWS
+kind: class
+discovered:
+  - source: college, engaged: 2024-01
 
 ### college
 label: College

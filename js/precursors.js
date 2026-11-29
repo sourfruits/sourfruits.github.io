@@ -836,9 +836,10 @@ function threadLink(thread) {
 
 // The "↳ Thread: X" sub-line, shown under a source's "Led to" rows. The ↳ is
 // nudged up in CSS so it aligns with the text.
+// Each row's own thread, on its own line under the name (lined up with it).
 function threadLine(thread) {
   if (!thread) return "";
-  return `<div class="detail-conn-thread"><span class="thread-arrow">↳</span> Thread: ${threadLink(thread)}</div>`;
+  return `<div class="detail-conn-thread">Thread: ${threadLink(thread)}</div>`;
 }
 
 // One connection row: relationship label (coloured to match its edge) with a
@@ -871,7 +872,8 @@ function connectionRowHTML(c) {
   // relationship + name is clickable — not the trailing count.
   html += `<span class="detail-conn-main" data-node-id="${escapeHTML(c.other.id)}" role="button" tabindex="0" title="Open ${escapeHTML(c.other.label)}">`;
   if (!isDiscovery) html += `<span class="detail-conn-rel" style="color:${relColor}">${escapeHTML(relLabel)}${glyph}</span>`;
-  html += `<span class="detail-conn-name">${escapeHTML(c.other.label)}</span>`;
+  // Names wear their category's colour (same as their dot on the graph/timeline).
+  html += `<span class="detail-conn-name" style="color:${nodeColor(c.other)}">${escapeHTML(c.other.label)}</span>`;
   html += `</span>`;
   // The onward marker sits after the link, not part of it.
   if (onward) html += ` <span class="detail-conn-onward" title="${escapeHTML(onwardTitle)}">${onwardText}</span>`;
@@ -964,14 +966,15 @@ function openDetail(node, event, skipCamera) {
     const other = nodeById[d.source];
     if (!other) return escapeHTML(humanizeId(d.source));
     const label = escapeHTML(other.label);
-    return `<span class="detail-source-link" data-node-id="${escapeHTML(d.source)}" role="button" tabindex="0" title="Open ${label}">${label}</span>`;
+    return `<span class="detail-source-link" style="color:${nodeColor(other)}" data-node-id="${escapeHTML(d.source)}" role="button" tabindex="0" title="Open ${label}">${label}</span>`;
   };
   // The date rides inline on the "Discovered via" (source) line; only the thread
   // drops to its own line below. The engaged date shows bare (the usual reading);
   // an aware date is labelled "Aware <date>" (no colon) so the distinction reads
   // as text on the card (the graph edge's dash style isn't visible from here).
-  // With both, engaged leads, then "· Aware <date>":
-  //   both        → "· Apr 2026 · Aware 2023"
+  // With both, in time order with an arrow: heard of it, then got to it.
+  // Every card uses this one row shape (one source or several):
+  //   both        → "· Aware 2023 → Apr 2026"
   //   engaged only→ "· Apr 2026"
   //   aware only  → "· Aware 2024"
   // The leading separator "·" is glued to the source with a non-breaking space, so
@@ -981,9 +984,15 @@ function openDetail(node, event, skipCamera) {
   // NOT displayed anywhere right now — it used to render as "· found on X".
   const dvDate = (d) => {
     const parts = [];
-    if (d.engagedDate) parts.push(escapeHTML(formatDiscoveryDate(d.engagedDate)));
     if (d.awareDate) parts.push(`Aware ${escapeHTML(formatDiscoveryDate(d.awareDate))}`);
-    return parts.length ? `&nbsp;· <span class="detail-dv-date">${parts.join(" · ")}</span>` : "";
+    if (d.engagedDate) parts.push(escapeHTML(formatDiscoveryDate(d.engagedDate)));
+    return parts.length ? `&nbsp;· <span class="detail-dv-date">${parts.join(" → ")}</span>` : "";
+  };
+  // A note is a pull-quote whose bar takes the colour of the source it's about.
+  const dvNote = (d) => {
+    const src = d.source && nodeById[d.source];
+    const bar = src ? ` style="border-left-color:${nodeColor(src)}"` : "";
+    return `<div class="detail-meta-note"${bar}>${escapeHTML(d.note)}</div>`;
   };
   // Thread rides inline too, same rules as the date: a nowrap unit whose leading
   // "·" is glued to the preceding text, so it wraps whole and never leads a line.
@@ -991,36 +1000,47 @@ function openDetail(node, event, skipCamera) {
   // Hairline separating the title block from the metadata (Discovery only — in
   // Connections the connections section's own top border does the separating).
   if (currentMode === "discovery" && dvs.length) head += `<hr class="detail-rule">`;
-  if (currentMode === "discovery" && dvs.length === 1) {
-    const d = dvs[0];
-    body += `<div class="detail-meta-row"><span class="detail-meta-label">Discovered via</span> ${dvLabel(d)}${dvDate(d)}${dvThread(d)}</div>`;
-    if (d.note) body += `<div class="detail-meta-note">${escapeHTML(d.note)}</div>`;
-  } else if (currentMode === "discovery" && dvs.length > 1) {
-    // A later "heard of" (aware only, in a later month than the first one) isn't
-    // a second discovery — it's another path to something you already knew of.
-    // It's listed last as "Also via <source> · <date>" (the timeline gives it
-    // no dot or line).
-    const monthOf = (x) => String(x || "").slice(0, 7);
-    const firstAware = dvs.map((d) => monthOf(d.awareDate)).filter(Boolean).sort()[0] || "";
-    const isAlso = (d) => !d.engagedDate && d.awareDate && monthOf(d.awareDate) > firstAware;
-    const main = dvs.filter((d) => !isAlso(d)), also = dvs.filter(isAlso);
-    const items = main.map((d) => {
-      let li = `<li>${dvLabel(d)}${dvDate(d)}${dvThread(d)}`;
-      if (d.note) li += `<div class="detail-meta-note">${escapeHTML(d.note)}</div>`;
+  // Every card uses the same "DISCOVERED VIA" section (like "LED TO" and
+  // "POSTS"), one row per source — a single source is just a one-row list.
+  if (currentMode === "discovery" && dvs.length) {
+    // "Discovered via": one row per source, oldest first. The label says what
+    // the row is —
+    //   • a row with a source: "Discovered via <source>" ("Aware via <source>"
+    //     when it was only heard of — then the date drops its "Aware"), its
+    //     dates on their own smaller line, then its thread and note;
+    //   • a row with no source: just its date ("Aware Feb 14, 2023"), or
+    //     "Discovered Aug 2023" when it's an engaged date.
+    const firstDate = (d) => [d.awareDate, d.engagedDate].filter(Boolean).sort()[0] || "9999";
+    const label = (t) => `<span class="detail-meta-label">${t}</span> `;
+    const row = (d) => {
+      const dates = dvDate(d).replace(/^&nbsp;·\s*/, "");
+      let li = `<li>`;
+      if (d.source) {
+        const heardOnly = d.awareDate && !d.engagedDate;
+        li += `<div class="detail-dv-name">${label(heardOnly ? "Aware via" : "Discovered via")}${dvLabel(d)}</div>`;
+        const when = heardOnly ? dates.replace(/(^|>)Aware /, "$1") : dates;   // the label already says "Aware"
+        if (when) li += `<div class="detail-dv-when detail-dv-sub">${when}</div>`;
+      } else if (dates) {
+        li += `<div class="detail-dv-name">${d.awareDate ? "" : label("Discovered")}<span class="detail-dv-when">${dates}</span></div>`;
+      }
+      li += threadLine(d.thread);
+      if (d.note) li += dvNote(d);
       return li + `</li>`;
-    }).join("") + also.map((d) => {
-      let li = `<li><span class="detail-meta-label">Also via</span> ${dvLabel(d)}&nbsp;· <span class="detail-dv-date">${escapeHTML(formatDiscoveryDate(d.awareDate))}</span>${dvThread(d)}`;
-      if (d.note) li += `<div class="detail-meta-note">${escapeHTML(d.note)}</div>`;
-      return li + `</li>`;
-    }).join("");
-    body += `<div class="detail-discovered"><div class="detail-section-label">Discovered via${main.length > 1 ? ` (${main.length})` : ""}</div>` +
-            `<ul class="detail-dv-list">${items}</ul></div>`;
+    };
+    const items = dvs.slice().sort((a, b) => firstDate(a).localeCompare(firstDate(b))).map(row).join("");
+    body += `<div class="detail-discovered"><ul class="detail-dv-list">${items}</ul></div>`;
   }
 
   // List section — "Led to" in Discovery, "Connections" in Connections (see
   // cardConnections).
   const { rows: conns, label: connLabel } = cardConnections(node);
-  if (conns.length) {
+  if (conns.length === 1 && currentMode === "discovery") {
+    // One discovery: no section heading — "Led to <name>" on one line.
+    const one = connectionRowHTML(conns[0])
+      .replace('class="detail-conn is-discovery"', 'class="detail-conn is-discovery is-single"')
+      .replace('<span class="detail-conn-main"', '<span class="detail-meta-label">Led to</span> <span class="detail-conn-main"');
+    body += `<div class="detail-conn-section"><div class="detail-connections">${one}</div></div>`;
+  } else if (conns.length) {
     body += `<div class="detail-conn-section">` +
             `<div class="detail-section-label">${connLabel}</div>` +
             `<div class="detail-connections">${conns.map(connectionRowHTML).join("")}</div>` +
@@ -2430,6 +2450,8 @@ function setView(view) {
   if (view === "timeline" && typeof renderTimeline === "function") renderTimeline();
   const tools = document.getElementById("list-tools");
   if (tools) tools.hidden = view !== "list";
+  const tlTools = document.getElementById("tl-tools");
+  if (tlTools) tlTools.hidden = view !== "timeline";
   if (view === "list") { buildCategoryMenu(); renderList(); }
 }
 

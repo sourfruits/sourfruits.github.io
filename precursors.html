@@ -9,7 +9,7 @@
   <meta name="description" content="A web of where things were discovered and how they connect.">
   <!-- ?v= forces browsers to fetch fresh files after an update; bump it when
        styles.css or the precursors scripts change. -->
-  <link rel="stylesheet" href="css/styles.css?v=20261128bp">
+  <link rel="stylesheet" href="css/styles.css?v=20261128ct">
 
   <!-- Favicons -->
   <link rel="icon" type="image/x-icon" href="images/favicon/favicon.ico">
@@ -94,6 +94,15 @@
             </div>
           </div>
         </div>
+      </div>
+      <!-- Timeline-only controls (Engaged / Aware key + "Show all lines"): in
+           the toolbar like the list tools; shown only in Timeline view. -->
+      <div class="tl-tools" id="tl-tools" hidden>
+        <span class="tl-key-lines" aria-label="Show or fade engaged / aware">
+          <button type="button" class="tl-key-btn" data-kind="engaged" aria-pressed="true" title="Click to fade engaged"><i class="tl-key-dot" aria-hidden="true"></i>Engaged</button>
+          <button type="button" class="tl-key-btn" data-kind="aware" aria-pressed="true" title="Click to fade aware"><i class="tl-key-dot is-hollow" aria-hidden="true"></i>Aware</button>
+        </span>
+        <label class="tl-showall"><input type="checkbox" id="tl-showall" checked> Show all lines</label>
       </div>
       <div class="thread-filter" id="thread-filter">
         <button type="button" class="tag-dropdown-toggle" id="thread-dropdown-toggle" aria-haspopup="true" aria-expanded="false">
@@ -186,11 +195,6 @@
       <div class="timeline-view" id="timeline-view" hidden>
         <div class="tl-top">
           <div class="tl-trail" id="tl-trail"></div>
-          <span class="tl-key-lines" aria-label="Show or fade engaged / aware">
-            <button type="button" class="tl-key-btn" data-kind="engaged" aria-pressed="true" title="Click to fade engaged"><i class="tl-key-dot" aria-hidden="true"></i>Engaged</button>
-            <button type="button" class="tl-key-btn" data-kind="aware" aria-pressed="true" title="Click to fade aware"><i class="tl-key-dot is-hollow" aria-hidden="true"></i>Aware</button>
-          </span>
-          <label class="tl-showall"><input type="checkbox" id="tl-showall" checked> Show all lines</label>
         </div>
         <!-- Edge markers for off-screen connections ("← Felix · 2023"), placed by js. -->
         <div class="tl-edges" id="tl-edges"></div>
@@ -220,7 +224,7 @@
   <script src="js/utils.js"></script>
   <script src="js/header.js"></script>
   <script src="js/theme.js"></script>
-  <script src="js/precursors.js?v=20261128bp"></script>
-  <script src="js/precursors-timeline.js?v=20261128bp"></script>
+  <script src="js/precursors.js?v=20261128ct"></script>
+  <script src="js/precursors-timeline.js?v=20261128ct"></script>
 </body>
 </html>
