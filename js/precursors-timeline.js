@@ -460,12 +460,15 @@ function renderTimeline() {
   const laneOfKey = {};
   data.items.forEach((a) => { laneOfKey[a.key] = a.lane; });
   const grads = [];
-  const paths = tracks.join("") + data.links.map((l, gi) => {
+  // The shape of one link, given where its source's label ends. (Re-run when
+  // an entry is selected: its name goes bold and un-truncated, so it gets
+  // wider and its lines have to start further right, after its "→".)
+  const linkPath = (l, ends) => {
     const a = pos[l.sk], b = pos[l.tk];
-    if (!a || !b || (a.folded && b.folded && a.x === b.x)) return "";
+    if (!a || !b || (a.folded && b.folded && a.x === b.x)) return null;
     // Out: just after the source's label (past its "→"). In: just before the
     // target's dot (at its "→").
-    const sx = a.folded ? a.x : (labelEnd[l.sk] || a.x) + 12;
+    const sx = a.folded ? a.x : (ends[l.sk] || a.x) + 12;
     const ex = b.folded ? b.x : b.x - 17;   // the incoming arrowhead sits just left of the box
     const sy = a.y;
     let d, tree = false;
@@ -508,7 +511,7 @@ function renderTimeline() {
       // Only skip the line when both arrows sit on the same row and touch;
       // on different rows a short S joins them (e.g. Mahjong → Cold Water).
       if (Math.abs(b.y - sy) < 2) {
-        if (ex - sx < 2) return "";
+        if (ex - sx < 2) return null;
         d = `M${sx},${sy} L${ex},${b.y}`;
       } else {
         d = `M${sx},${sy} C${sx + 10},${sy} ${ex - 10},${b.y} ${ex},${b.y}`;
@@ -518,11 +521,18 @@ function renderTimeline() {
       const run = Math.min(70, (ex - sx) * 0.4);
       d = `M${sx},${sy} C${sx + run},${sy} ${ex - run},${b.y} ${ex},${b.y}`;
     }
+    return { d, tree, sx, ex, sy, ey: b.y, gx1: a.folded ? a.x : sx };
+  };
+  const paths = tracks.join("") + data.links.map((l, gi) => {
+    const g = linkPath(l, labelEnd);
+    if (!g) return "";
+    const { d, tree, sx, ex, sy } = g;
     const sl = laneOfKey[l.sk], tl = laneOfKey[l.tk];
-    const gx1 = a.folded ? a.x : sx, gx2 = ex;
+    const gx1 = g.gx1, gx2 = ex;
+    const b = { y: g.ey };
     grads.push(`<linearGradient id="tlg-${gi}" gradientUnits="userSpaceOnUse" x1="${gx1}" y1="${sy}" x2="${gx2 === gx1 ? gx1 + 1 : gx2}" y2="${b.y}">` +
       `<stop offset="0" style="stop-color:var(--tl-lane-${sl})"/><stop offset="1" style="stop-color:var(--tl-lane-${tl})"/></linearGradient>`);
-    return `<path class="tl-link${l.aware ? " is-aware" : ""}"${tree ? ' data-tree="1"' : ""} data-s="${escapeHTML(l.s)}" data-t="${escapeHTML(l.t)}" style="--tl-grad:url(#tlg-${gi})" d="${d}"/>`;
+    return `<path class="tl-link${l.aware ? " is-aware" : ""}"${tree ? ' data-tree="1"' : ""} data-i="${gi}" data-d0="${d}" data-s="${escapeHTML(l.s)}" data-t="${escapeHTML(l.t)}" style="--tl-grad:url(#tlg-${gi})" d="${d}"/>`;
   }).join("");
   canvas.querySelector(".tl-lines defs").insertAdjacentHTML("beforeend", grads.join(""));
   canvas.querySelector(".tl-lines").insertAdjacentHTML("beforeend", paths);
@@ -534,11 +544,37 @@ function renderTimeline() {
     entryEls: [...canvas.querySelectorAll(".tl-entry")],
     linkEls: [...canvas.querySelectorAll(".tl-link")],
     yearSpans,
+    linkPath,
+    labelEnd,
   };
   tlUpdateCornerYear();
   // First time it opens, start at the newest (right-hand) end.
   if (!tlState.scrolledOnce) { scroller.scrollLeft = scroller.scrollWidth; tlState.scrolledOnce = true; }
   timelinePaint();
+}
+
+// The selected entry's name goes bold and un-truncated, so its box gets wider
+// than when the lines were drawn. Redraw its outgoing lines from its new right
+// edge (and put every other line back as drawn), so they still leave from
+// just after its "→" instead of from under it.
+function tlRefitCurrentLinks() {
+  if (!tlCache || !tlCache.linkPath) return;
+  const ends = Object.assign({}, tlCache.labelEnd);
+  const cur = tlCache.entryEls.filter((el) => el.classList.contains("is-current"));
+  cur.forEach((el) => { ends[`${el.dataset.nodeId}@${el.dataset.period}`] = el.offsetLeft + el.offsetWidth; });
+  const links = tlCache.data.links;
+  tlCache.linkEls.forEach((p) => {
+    if (p.dataset.i === undefined) return;
+    const l = links[+p.dataset.i];
+    const moved = cur.length && ends[l.sk] !== tlCache.labelEnd[l.sk];
+    const g = moved ? tlCache.linkPath(l, ends) : null;
+    p.setAttribute("d", g ? g.d : p.dataset.d0);
+    const grad = document.getElementById(`tlg-${p.dataset.i}`);
+    if (grad) {
+      if (grad.dataset.x0 === undefined) grad.dataset.x0 = grad.getAttribute("x1");
+      grad.setAttribute("x1", g ? g.gx1 : grad.dataset.x0);
+    }
+  });
 }
 
 // ── Phones: the same timeline, turned upright ─────────────────────────────
@@ -700,6 +736,7 @@ function timelinePaint() {
     el.classList.toggle("has-in", nid === id && inHere);
     el.classList.toggle("has-out", nid === id && outHere);
   });
+  tlRefitCurrentLinks();
   tlCache.linkEls.forEach((p) => {
     const s = p.dataset.s, t = p.dataset.t;
     const isDirect = !!direct && (s === id || t === id);

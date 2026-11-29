@@ -2068,10 +2068,10 @@ a.post-tag:focus-visible { color: var(--ink); }
   border-radius: var(--radius-pill);
   padding: 16px 18px;
 }
-/* Callout variant (the "Why precursors" aside): warm tint + green left accent,
-   so it reads as distinct from the plain "How it works" card. */
+/* Callout variant (the "Why precursors" aside): a grey left bar, so it reads
+   as an aside without taking on one of the category colours. */
 .precursors-card--callout {
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid color-mix(in srgb, var(--muted) 45%, var(--line));
 }
 .precursors-card-label {
   margin-bottom: 8px;
