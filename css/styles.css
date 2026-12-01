@@ -4224,7 +4224,7 @@ body.is-graph-faux-fs { overflow: hidden; }
   fill: none;
   stroke: var(--ink);   /* same ink as the background discovery lines */
   stroke-width: 1.5;
-  stroke-dasharray: 1.5 3;   /* square dots: dash length = line width */
+  stroke-dasharray: 1.5 4.5;   /* square dots (dash length = line width), a little airy */
   stroke-linecap: butt;
   opacity: 0;
   transition: opacity 0.15s ease;
