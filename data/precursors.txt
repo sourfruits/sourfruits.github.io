@@ -37,6 +37,8 @@
 #   - aware: 2024                 # every field optional, but an entry can't be empty
 #                                 # dates are YYYY, YYYY-MM, or YYYY-MM-DD
 #                                 # engaged = watched (film) / STARTED reading (book)
+#                                 # thread: sentence case — "Folk", "Existential fiction",
+#                                 # "Robert Mitchum". Capitals don't change which thread it is.
 # connections:                    # optional — always after via:; each item on its own indented "- " line
 #   - to: other-node-id, note: how the two connect
 #                                 # the note is required. No direction: write it on
@@ -116,26 +118,26 @@ kind: film
 creator: The Coen Brothers
 via:
   - source: a-serious-man-2009, aware: 2026-05, note: following the Coens
-  - source: gillian-welch, aware: 2026-11-26, note: Heard Welch and Emmylou Harris sing the soundtrack on mom's radio, thread: folk
+  - source: gillian-welch, aware: 2026-11-26, note: Heard Welch and Emmylou Harris sing the soundtrack on mom's radio, thread: Folk
 
 ### lucinda-williams
 label: Lucinda Williams
 kind: musician
 via:
-  - engaged: 2025-06-29, note: "Kaisa from SLS, introduction to folk," thread: folk
+  - engaged: 2025-06-29, note: "Kaisa from SLS, introduction to folk", thread: Folk
 
 ### gillian-welch
 label: Gillian Welch
 kind: musician
 via:
-  - source: lucinda-williams, aware: 2026-02-25, thread: folk
+  - source: lucinda-williams, aware: 2026-02-25, thread: Folk
   - engaged: 2026-10-26, note: "Time (The Revelator)", thread: Time and loss
 
 ### joni-mitchell
 label: Joni Mitchell
 kind: musician
 via:
-  - source: lucinda-williams, engaged: 2026-02-26, note: "Miles of Aisles (Live), later in After Hours)", thread: folk
+  - source: lucinda-williams, engaged: 2026-02-26, note: "Miles of Aisles (Live), later in After Hours)", thread: Folk
 
 ### herbie-hancock
 label: Herbie Hancock
@@ -334,7 +336,7 @@ label: Notes From Underground
 kind: book
 creator: Fyodor Dostoevsky
 via:
-  - source: camus-the-stranger, aware: 2026-05, engaged: 2026-08-02, thread: existential fiction
+  - source: camus-the-stranger, aware: 2026-05, engaged: 2026-08-02, thread: Existential fiction
 
 ### charli-xcx-music-fashion-film
 label: "Music, Fashion, Film"
@@ -348,7 +350,7 @@ label: The Trial
 kind: book
 creator: Franz Kafka
 via:
-  - source: camus-the-stranger, engaged: 2026-06-21, thread: existential fiction
+  - source: camus-the-stranger, engaged: 2026-06-21, thread: Existential fiction
 
 ### from-russia-with-love-1963
 label: From Russia With Love (1963)
@@ -376,7 +378,7 @@ label: Pickpocket (1959)
 kind: film
 creator: Robert Bresson
 via:
-  - source: le-samourai-1967, engaged: 2026-05-18, thread: lone operator, note: Bresson/Melville ascetic dialogue
+  - source: le-samourai-1967, engaged: 2026-05-18, thread: Lone operator, note: Bresson/Melville ascetic dialogue
 
 ### dostoevsky-white-nights
 label: White Nights
@@ -404,7 +406,7 @@ label: Thief (1981)
 kind: film
 creator: Michael Mann
 via:
-  - source: le-samourai-1967, engaged: 2026-05-07, thread: lone operator
+  - source: le-samourai-1967, engaged: 2026-05-07, thread: Lone operator
 
 ### fyodor-dostoevsky
 label: Fyodor Dostoevsky
@@ -450,14 +452,14 @@ label: Brazil (1985)
 kind: film
 creator: Terry Gilliam
 via:
-  - source: after-hours-1985, engaged: 2026-04-01, note: Unsure of exact origin, thread: absurd films
+  - source: after-hours-1985, engaged: 2026-04-01, note: Unsure of exact origin, thread: Absurd films
 
 ### a-serious-man-2009
 label: A Serious Man (2009)
 kind: film
 creator: The Coen Brothers
 via:
-  - source: after-hours-1985, engaged: 2026-05-03, note: Unsure of exact origin, thread: absurd films
+  - source: after-hours-1985, engaged: 2026-05-03, note: Unsure of exact origin, thread: Absurd films
 
 ### camus-the-myth-of-sisyphus
 label: The Myth of Sisyphus
@@ -471,14 +473,14 @@ label: The Moviegoer
 kind: book
 creator: Walker Percy
 via:
-  - source: camus-the-stranger, engaged: 2026-04, thread: existential fiction
+  - source: camus-the-stranger, engaged: 2026-04, thread: Existential fiction
 
 ### ghost-dog-1999
 label: Ghost Dog: The Way of the Samurai (1999)
 kind: film
 creator: Jim Jarmusch
 via:
-  - source: le-samourai-1967, aware: 2026-04, thread: lone operator
+  - source: le-samourai-1967, aware: 2026-04, thread: Lone operator
 
 ### melancholia-2011
 label: Melancholia (2011)

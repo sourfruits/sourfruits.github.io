@@ -84,7 +84,7 @@
         {
           "source": "gillian-welch",
           "awareDate": "2026-11-26",
-          "thread": "folk",
+          "thread": "Folk",
           "note": "Heard Welch and Emmylou Harris sing the soundtrack on mom's radio"
         }
       ]
@@ -96,7 +96,8 @@
       "discovered_via": [
         {
           "engagedDate": "2025-06-29",
-          "note": "\"Kaisa from SLS, introduction to folk,\" thread: folk"
+          "thread": "Folk",
+          "note": "Kaisa from SLS, introduction to folk"
         }
       ]
     },
@@ -108,7 +109,7 @@
         {
           "source": "lucinda-williams",
           "awareDate": "2026-02-25",
-          "thread": "folk"
+          "thread": "Folk"
         },
         {
           "engagedDate": "2026-10-26",
@@ -125,7 +126,7 @@
         {
           "source": "lucinda-williams",
           "engagedDate": "2026-02-26",
-          "thread": "folk",
+          "thread": "Folk",
           "note": "Miles of Aisles (Live), later in After Hours)"
         }
       ]
@@ -522,7 +523,7 @@
           "source": "camus-the-stranger",
           "awareDate": "2026-05",
           "engagedDate": "2026-08-02",
-          "thread": "existential fiction"
+          "thread": "Existential fiction"
         }
       ]
     },
@@ -548,7 +549,7 @@
         {
           "source": "camus-the-stranger",
           "engagedDate": "2026-06-21",
-          "thread": "existential fiction"
+          "thread": "Existential fiction"
         }
       ]
     },
@@ -597,7 +598,7 @@
         {
           "source": "le-samourai-1967",
           "engagedDate": "2026-05-18",
-          "thread": "lone operator",
+          "thread": "Lone operator",
           "note": "Bresson/Melville ascetic dialogue"
         }
       ]
@@ -651,7 +652,7 @@
         {
           "source": "le-samourai-1967",
           "engagedDate": "2026-05-07",
-          "thread": "lone operator"
+          "thread": "Lone operator"
         }
       ]
     },
@@ -739,7 +740,7 @@
         {
           "source": "after-hours-1985",
           "engagedDate": "2026-04-01",
-          "thread": "absurd films",
+          "thread": "Absurd films",
           "note": "Unsure of exact origin"
         }
       ]
@@ -753,7 +754,7 @@
         {
           "source": "after-hours-1985",
           "engagedDate": "2026-05-03",
-          "thread": "absurd films",
+          "thread": "Absurd films",
           "note": "Unsure of exact origin"
         }
       ]
@@ -779,7 +780,7 @@
         {
           "source": "camus-the-stranger",
           "engagedDate": "2026-04",
-          "thread": "existential fiction"
+          "thread": "Existential fiction"
         }
       ]
     },
@@ -792,7 +793,7 @@
         {
           "source": "le-samourai-1967",
           "awareDate": "2026-04",
-          "thread": "lone operator"
+          "thread": "Lone operator"
         }
       ]
     },

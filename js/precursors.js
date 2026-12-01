@@ -702,18 +702,39 @@ function connectedTo(node) {
   return [...byOther.values()];
 }
 
-// Capitalize the first letter (thread values are stored lowercase but display
-// as "Thread: Existential fiction").
+// Capitalize the first letter, leaving the rest as written.
 function capFirst(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+// Threads are written in sentence case in precursors.txt ("Existential fiction",
+// "Robert Mitchum"). Two spellings that differ only in capitals or spacing are
+// the SAME thread: threadKey() is what gets compared, and threadName() is how a
+// thread is always shown — its first spelling in the data, first letter capped.
+function threadKey(t) {
+  return String(t || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+let threadSpellings = null;   // key -> first spelling seen in the data
+let threadSpellingsFor = null;
+function threadName(t) {
+  if (threadSpellingsFor !== rawData) {
+    threadSpellings = new Map();
+    (rawData && rawData.nodes ? rawData.nodes : []).forEach((n) =>
+      discoveredVia(n).forEach((d) => {
+        if (d.thread && !threadSpellings.has(threadKey(d.thread))) {
+          threadSpellings.set(threadKey(d.thread), String(d.thread).trim().replace(/\s+/g, " "));
+        }
+      }));
+    threadSpellingsFor = rawData;
+  }
+  return capFirst(threadSpellings.get(threadKey(t)) || String(t || "").trim());
+}
+
 // A thread name rendered as a bold, clickable link — clicking (or Enter/Space)
 // selects that thread, highlighting it in the graph just like the thread menu.
-// data-thread carries the raw (lowercase) value; the label shows capitalized.
 function threadLink(thread) {
-  const label = escapeHTML(capFirst(thread));
-  return `<span class="detail-thread-link" data-thread="${escapeHTML(thread)}" role="button" tabindex="0" title="Highlight the ${label} thread">${label}</span>`;
+  const label = escapeHTML(threadName(thread));
+  return `<span class="detail-thread-link" data-thread="${escapeHTML(threadName(thread))}" role="button" tabindex="0" title="Highlight the ${label} thread">${label}</span>`;
 }
 
 // The "↳ Thread: X" sub-line, shown under a source's "Led to" rows. The ↳ is
@@ -1574,11 +1595,11 @@ function resetGraph() {
 // up (its tagged members PLUS the origin node, which needn't carry the thread),
 // most first.
 function collectThreads() {
-  const threads = new Set();
+  const threads = new Map();   // key -> display name, so "folk" and "Folk" are one thread
   (rawData && rawData.nodes ? rawData.nodes : []).forEach((n) => {
-    discoveredVia(n).forEach((d) => { if (d.thread) threads.add(d.thread); });
+    discoveredVia(n).forEach((d) => { if (d.thread) threads.set(threadKey(d.thread), threadName(d.thread)); });
   });
-  return [...threads]
+  return [...threads.values()]
     .map((thread) => {
       const { members, origins } = threadSets(thread);
       return { thread, count: new Set([...members, ...origins]).size };
@@ -1593,11 +1614,12 @@ function threadSets(thread) {
   const origins = new Set();
   (rawData && rawData.nodes ? rawData.nodes : []).forEach((n) => {
     const dvs = discoveredVia(n);
-    if (!dvs.some((d) => d.thread === thread)) return;
+    const k = threadKey(thread);
+    if (!dvs.some((d) => d.thread && threadKey(d.thread) === k)) return;
     members.add(n.id);
     // Only the lines in this thread count (a member's other discovery lines
     // aren't part of it).
-    dvs.forEach((d) => { if (d.thread === thread && d.source && nodeById[d.source]) origins.add(d.source); });
+    dvs.forEach((d) => { if (d.thread && threadKey(d.thread) === k && d.source && nodeById[d.source]) origins.add(d.source); });
   });
   return { members, origins };
 }
@@ -1608,7 +1630,7 @@ function threadSets(thread) {
 function threadStart(thread) {
   const { members, origins } = threadSets(thread);
   const led = (id) => (rawData.nodes || []).filter((n) =>
-    discoveredVia(n).some((d) => d.thread === thread && d.source === id)).length;
+    discoveredVia(n).some((d) => d.thread && threadKey(d.thread) === threadKey(thread) && d.source === id)).length;
   const roots = [...origins].filter((id) => !members.has(id));
   return (roots.length ? roots : [...origins]).sort((a, b) => led(b) - led(a))[0];
 }
@@ -1619,7 +1641,7 @@ function buildThreadMenu() {
   const list = threads.length
     ? threads.map(({ thread, count }) => `
         <button type="button" class="thread-option" data-thread="${escapeHTML(thread)}">
-          <span class="thread-option-name">${escapeHTML(capFirst(thread))}</span>
+          <span class="thread-option-name">${escapeHTML(threadName(thread))}</span>
           <span class="thread-option-count">${count}</span>
         </button>`).join("")
     : `<div class="thread-empty">No threads yet.</div>`;
@@ -1634,13 +1656,13 @@ function buildThreadMenu() {
 function syncThreadMenu() {
   if (threadMenu) {
     threadMenu.querySelectorAll(".thread-option").forEach((btn) => {
-      btn.classList.toggle("is-selected", btn.dataset.thread === activeThread);
+      btn.classList.toggle("is-selected", !!activeThread && threadKey(btn.dataset.thread) === threadKey(activeThread));
     });
     const clear = threadMenu.querySelector("#thread-clear");
     if (clear) clear.disabled = !activeThread;
   }
   if (threadToggle) threadToggle.classList.toggle("is-active", !!activeThread);
-  if (threadLabel) threadLabel.textContent = activeThread ? capFirst(activeThread) : "Threads";
+  if (threadLabel) threadLabel.textContent = activeThread ? threadName(activeThread) : "Threads";
 }
 
 // Dim everything except the thread's members + origin; glow/outline the origin;
@@ -1705,7 +1727,7 @@ if (threadToggle && threadMenu) {
     const btn = e.target.closest(".thread-option");
     if (!btn) return;
     const t = btn.dataset.thread;
-    selectThread(t === activeThread ? null : t);   // re-selecting clears it
+    selectThread(activeThread && threadKey(t) === threadKey(activeThread) ? null : t);   // re-selecting clears it
     closeMenu();                                    // close immediately after selecting
   });
   document.addEventListener("click", (e) => {
