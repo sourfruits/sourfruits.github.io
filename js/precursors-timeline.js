@@ -553,6 +553,23 @@ function renderTimeline() {
   timelinePaint();
 }
 
+// Connections (the `connections` written on either item) draw no line on the
+// timeline. When an entry is hovered or selected, the entries it's connected
+// to simply light up along with its discovery partners.
+function tlConnPairs() {
+  const seen = new Set(), pairs = [];
+  rawData.nodes.forEach((n) => (n.connections || []).forEach((c) => {
+    if (!c || !c.to || c.to === n.id || !nodeById[c.to]) return;
+    const k = [n.id, c.to].sort().join(" ");
+    if (seen.has(k)) return;
+    seen.add(k);
+    pairs.push([n.id, c.to]);
+  }));
+  return pairs;
+}
+function tlConnectedIds(id) {
+  return tlConnPairs().filter(([a, b]) => a === id || b === id).map(([a, b]) => (a === id ? b : a));
+}
 // The selected entry's name goes bold and un-truncated, so its box gets wider
 // than when the lines were drawn. Redraw its outgoing lines from its new right
 // edge (and put every other line back as drawn), so they still leave from
@@ -702,7 +719,7 @@ function timelinePaint() {
   const { up, down } = tlCache.data;
   // The entry plus what it came straight from and led straight to are lit;
   // everything else dims (the trail bar spells out the path further back).
-  const direct = id ? new Set([id, ...(up[id] || []), ...(down[id] || [])]) : null;
+  const direct = id ? new Set([id, ...(up[id] || []), ...(down[id] || []), ...tlConnectedIds(id)]) : null;
   // Dots that a drawn line of the selected entry leaves from / arrives at.
   const drawnOut = new Set(), drawnIn = new Set();
   if (id) tlCache.data.links.forEach((l) => {
@@ -721,7 +738,6 @@ function timelinePaint() {
   view.classList.toggle("show-all", tlState.showAll);
   view.classList.toggle("fade-engaged", tlState.fade.engaged);
   view.classList.toggle("fade-aware", tlState.fade.aware);
-
   tlCache.entryEls.forEach((el) => {
     const nid = el.dataset.nodeId;
     el.classList.toggle("is-lit", !!direct && direct.has(nid));
@@ -1011,6 +1027,7 @@ function timelineReveal(id, force, key) {
     tlState.showAll = e.target.checked;
     timelinePaint();
   });
+
 
   let t = null;
   let wasVertical = tlIsVertical();

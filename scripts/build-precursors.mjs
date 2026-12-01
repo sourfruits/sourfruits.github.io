@@ -3,9 +3,9 @@
 //
 // precursors.txt is the hand-edited source; this script compiles it into
 // data/precursors.json in the EXACT shape the site already reads (see
-// js/precursors.js) — connections as { to, relationship?, note? } and
-// discovered_via as { source?, awareDate?, engagedDate?, thread?, note?,
-// mechanism? } — so nothing on the site changes. Same relationship as
+// js/precursors.js) — connections as { to, note } and discovered_via (from the
+// "via:" block) as { source?, awareDate?, engagedDate?, thread?, note?,
+// mechanism? }. Same relationship as
 // data/posts/*.md → data/posts.json (see build-posts.mjs).
 //
 // Text format (see the commented template at the top of precursors.txt):
@@ -19,19 +19,20 @@
 //                               next "###"
 //   label: Display Name         required
 //   kind: film                  required (free string)
-//   creator: Some Person        optional
-//   connections:                optional; each item on its own indented "- " line
-//     - to: other-id, relationship: influence, note: text
-//   discovered:                 optional; each item on its own indented "- " line
+//   creator: Some Person        optional; links to the node with this label, if any
+//   via:                        optional; how you came to it. Each item on its
 //     - source: some-id, aware: 2023-04, engaged: 2026-05, thread: x, note: y, mechanism: z
+//                               own indented "- " line. Write it before connections.
+//   connections:                optional; each item on its own indented "- " line
+//     - to: other-id, note: how the two connect      (the note is required)
 //
 // Blank lines and lines starting with "#" are ignored. A value containing a comma
 // must be quoted ("...") so the comma isn't read as a field separator.
 //
 // Zero dependencies (keeps this vanilla static site dependency-free).
 //
-// Fails LOUDLY: missing required fields, duplicate ids, bad syntax, an invalid
-// relationship value, or an empty discovery entry all throw a clear error and
+// Fails LOUDLY: missing required fields, duplicate ids, bad syntax, a connection
+// with no note, or an empty discovery entry all throw a clear error and
 // exit non-zero, so a broken source never yields a silently broken JSON.
 //
 // Run:  node scripts/build-precursors.mjs
@@ -44,10 +45,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC_FILE = join(ROOT, "data", "precursors.txt");
 const OUT_FILE = join(ROOT, "data", "precursors.json");
 
-// The four preset connection relationship types the site knows (see
-// RELATIONSHIP_TYPES in js/precursors.js). A bare connection (no relationship) is
-// allowed — it draws a plain undirected line.
-const RELATIONSHIPS = new Set(["adaptation", "influence", "authorship", "thematic"]);
 // A node id / connection target: letters, digits, dot, underscore, hyphen — no
 // spaces. (Referential integrity ISN'T enforced: the site tolerates a dangling
 // connection target or unknown discovery source, so a work-in-progress id is OK.)
@@ -55,7 +52,7 @@ const ID_RE = /^[A-Za-z0-9._-]+$/;
 // A date at any precision: YYYY, YYYY-MM, or YYYY-MM-DD.
 const DATE_RE = /^\d{4}(?:-\d{2}){0,2}$/;
 
-const CONN_KEYS = ["to", "relationship", "note"];
+const CONN_KEYS = ["to", "note"];
 const DISC_KEYS = ["source", "aware", "engaged", "thread", "note", "mechanism"];
 
 // Strip surrounding double-quotes from a value; leave a bare value as-is (only
@@ -131,7 +128,7 @@ function parse(text) {
       if (!ID_RE.test(id)) {
         throw new Error(`${ctx}: invalid node id "${id}" (use letters, digits, "." "_" "-"; no spaces)`);
       }
-      cur = { id, line: lineNo, connections: [], discovered: [] };
+      cur = { id, line: lineNo, connections: [], via: [] };
       list = null;
       seen = true;
       return;
@@ -168,13 +165,13 @@ function parse(text) {
 
     if (!cur) throw new Error(`${ctx}: content before the first "### node-id" header: "${trimmed}"`);
 
-    // An indented "- ..." item belongs to the most recent connections:/discovered: block.
+    // An indented "- ..." item belongs to the most recent via:/connections: block.
     if (trimmed.startsWith("-")) {
-      if (!list) throw new Error(`${ctx}: "-" list item outside a "connections:" or "discovered:" block`);
+      if (!list) throw new Error(`${ctx}: "-" list item outside a "via:" or "connections:" block`);
       if (list === "connections") {
         cur.connections.push({ ...parseItem(trimmed, CONN_KEYS, `${ctx} (${cur.id} connection)`), line: lineNo });
       } else {
-        cur.discovered.push({ ...parseItem(trimmed, DISC_KEYS, `${ctx} (${cur.id} discovery)`), line: lineNo });
+        cur.via.push({ ...parseItem(trimmed, DISC_KEYS, `${ctx} (${cur.id} via)`), line: lineNo });
       }
       return;
     }
@@ -189,16 +186,17 @@ function parse(text) {
       if (val) throw new Error(`${ctx}: "connections:" must stand alone (items go on following "- " lines)`);
       list = "connections"; return;
     }
-    if (key === "discovered") {
-      if (val) throw new Error(`${ctx}: "discovered:" must stand alone (items go on following "- " lines)`);
-      list = "discovered"; return;
+    if (key === "via") {
+      if (val) throw new Error(`${ctx}: "via:" must stand alone (items go on following "- " lines)`);
+      list = "via"; return;
     }
+    if (key === "discovered") throw new Error(`${ctx}: "discovered:" is now called "via:"`);
     if (key === "label" || key === "kind" || key === "creator") {
       if (cur[key] !== undefined) throw new Error(`${ctx}: duplicate "${key}" for node "${cur.id}"`);
       cur[key] = val;
       list = null; return;
     }
-    throw new Error(`${ctx}: unknown field "${key}" for node "${cur.id}" (allowed: label, kind, creator, connections, discovered)`);
+    throw new Error(`${ctx}: unknown field "${key}" for node "${cur.id}" (allowed: label, kind, creator, via, connections)`);
   });
 
   finish();
@@ -229,7 +227,7 @@ function build(records) {
     // discovered_via — one entry per "- " line. Every field is optional, but an
     // entry can't be entirely empty. Dates map aware→awareDate, engaged→engagedDate.
     const dvs = [];
-    for (const d of r.discovered) {
+    for (const d of r.via) {
       const dctx = `${where} discovery (line ${d.line})`;
       const present = DISC_KEYS.filter((k) => d[k] !== undefined && d[k] !== "");
       if (!present.length) {
@@ -251,22 +249,15 @@ function build(records) {
     }
     if (dvs.length) node.discovered_via = dvs;
 
-    // connections — one entry per "- " line. "to" is required; relationship
-    // (optional) must be a known type.
+    // connections — one entry per "- " line: "to" and a "note" saying how the
+    // two connect (no note, no connection).
     const conns = [];
     for (const c of r.connections) {
       const cctx = `${where} connection (line ${c.line})`;
       if (!c.to) throw new Error(`${cctx}: connection is missing "to"`);
       if (!ID_RE.test(c.to)) throw new Error(`${cctx}: invalid "to" id "${c.to}"`);
-      const entry = { to: c.to };
-      if (c.relationship) {
-        if (!RELATIONSHIPS.has(c.relationship)) {
-          throw new Error(`${cctx}: invalid relationship "${c.relationship}" (must be ${[...RELATIONSHIPS].join(", ")})`);
-        }
-        entry.relationship = c.relationship;
-      }
-      if (c.note) entry.note = c.note;
-      conns.push(entry);
+      if (!c.note) throw new Error(`${cctx}: connection to "${c.to}" needs a note saying how the two connect`);
+      conns.push({ to: c.to, note: c.note });
     }
     if (conns.length) node.connections = conns;
 

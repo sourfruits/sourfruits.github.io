@@ -9,7 +9,7 @@
   <meta name="description" content="A web of where things were discovered and how they connect.">
   <!-- ?v= forces browsers to fetch fresh files after an update; bump it when
        styles.css or the precursors scripts change. -->
-  <link rel="stylesheet" href="css/styles.css?v=20261129b">
+  <link rel="stylesheet" href="css/styles.css?v=20261130v">
 
   <!-- Favicons -->
   <link rel="icon" type="image/x-icon" href="images/favicon/favicon.ico">
@@ -58,13 +58,6 @@
         <button type="button" class="view-btn" data-view="timeline" aria-pressed="false">Timeline</button>
         <button type="button" class="view-btn" data-view="list" aria-pressed="false">List</button>
       </div>
-      <!-- Mode toggle hidden: the page is Discovery-only for now. To bring the
-           Connections view back, restore this markup:
-      <div class="mode-toggle" role="group" aria-label="Graph mode">
-        <button type="button" class="mode-btn" data-mode="discovery" aria-pressed="true">Discovery</button>
-        <button type="button" class="mode-btn" data-mode="connections" aria-pressed="false">Connections</button>
-      </div>
-      -->
       <!-- List-only controls (category + sort): live in the toolbar next to the
            switch so there's one row of buttons; shown only in List view. -->
       <div class="list-tools" id="list-tools" hidden>
@@ -95,14 +88,15 @@
           </div>
         </div>
       </div>
-      <!-- Timeline-only controls (Engaged / Aware key + "Show all lines"): in
+      <!-- Timeline-only controls (Engaged / Aware key + "Show lines", on the right): in
            the toolbar like the list tools; shown only in Timeline view. -->
       <div class="tl-tools" id="tl-tools" hidden>
         <span class="tl-key-lines" aria-label="Show or fade engaged / aware">
           <button type="button" class="tl-key-btn" data-kind="engaged" aria-pressed="true" title="Click to fade engaged"><i class="tl-key-dot" aria-hidden="true"></i>Engaged</button>
           <button type="button" class="tl-key-btn" data-kind="aware" aria-pressed="true" title="Click to fade aware"><i class="tl-key-dot is-hollow" aria-hidden="true"></i>Aware</button>
         </span>
-        <label class="tl-showall"><input type="checkbox" id="tl-showall" checked> Show all lines</label>
+        <span class="tl-toggles">
+          <label class="tl-showall" title="Show every line faintly, not just the selected entry's"><input type="checkbox" id="tl-showall" checked> Show lines</label>        </span>
       </div>
       <div class="thread-filter" id="thread-filter">
         <button type="button" class="tag-dropdown-toggle" id="thread-dropdown-toggle" aria-haspopup="true" aria-expanded="false">
@@ -224,7 +218,7 @@
   <script src="js/utils.js"></script>
   <script src="js/header.js"></script>
   <script src="js/theme.js"></script>
-  <script src="js/precursors.js?v=20261129b"></script>
-  <script src="js/precursors-timeline.js?v=20261129b"></script>
+  <script src="js/precursors.js?v=20261130v"></script>
+  <script src="js/precursors-timeline.js?v=20261130v"></script>
 </body>
 </html>

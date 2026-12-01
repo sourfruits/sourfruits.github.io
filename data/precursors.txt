@@ -11,7 +11,7 @@
 # Same order as the Precursors list's "By date" view. (Order doesn't change the
 # site — it just keeps this file easy to scan. Add new entries in place.)
 #
-#   1. An item's date = its EARLIEST ENGAGED date across all its "discovered"
+#   1. An item's date = its EARLIEST ENGAGED date across all its "via"
 #      lines; only if it has no engaged date at all, its earliest AWARE date.
 #      (engaged = the day you watched a film / STARTED reading a book.)
 #   2. Newest first, by year, then month.
@@ -23,23 +23,24 @@
 #   5. A year-only date (e.g. 2023) goes after that year's months
 #      (under "Month unknown" in the list).
 #   6. Undated items (no date anywhere) go after all dated ones.
-#   7. Items with no "discovered:" line at all go last.
+#   7. Items with no "via:" line at all go last.
 #
 # ── Format cheat-sheet — one node using every possible field ──────────────────
 #
 # ### template-node-id            # "### id" starts a node; it runs until the next "###"
 # label: Display Name             # required
 # kind: film                      # required — free string (film, book, person, platform, class, album, …)
-# creator: Some Person            # optional — the Author/Director byline
-# connections:                    # optional — each item on its own indented "- " line
-#   - to: other-node-id, relationship: influence, note: how the two connect
-#   - to: another-node-id         # relationship + note optional; a bare "to" is a plain line
-#                                 # relationship, if given, must be: adaptation, influence, authorship, thematic
-# discovered:                     # optional — each item on its own indented "- " line
+# creator: Some Person            # optional — the Author/Director byline. If another
+#                                 # node has this exact label, the byline links to it.
+# via:                            # optional — how you came to it; each item on its own indented "- " line
 #   - source: some-node-id, aware: 2023-04, engaged: 2026-05, thread: 70s paranoia, note: the story, mechanism: platform-letterboxd
 #   - aware: 2024                 # every field optional, but an entry can't be empty
 #                                 # dates are YYYY, YYYY-MM, or YYYY-MM-DD
 #                                 # engaged = watched (film) / STARTED reading (book)
+# connections:                    # optional — always after via:; each item on its own indented "- " line
+#   - to: other-node-id, note: how the two connect
+#                                 # the note is required. No direction: write it on
+#                                 # either item and it shows on both.
 #
 # ── Aware vs engaged — how to log a discovery ─────────────────────────────────
 #
@@ -58,8 +59,8 @@
 #   • Heard of it and got into it in the same month → engaged: alone is fine.
 #   • Something you mean to get to "via" X but haven't yet → a line with just
 #     source: and a note (no date). It's listed as pending; add a date later.
-#   • discovered: is HOW YOU CAME TO IT. Facts like "the film is based on the
-#     book" or "she wrote it" go under connections:, not discovered:.
+#   • via: is HOW YOU CAME TO IT. Who made it goes in creator:. A connection is
+#     for two things that are related where neither led you to the other.
 #   • Inside a month the timeline orders things by what led to what, so you
 #     never need to arrange entries by hand.
 #
@@ -87,44 +88,53 @@ People and places: person, school, class, platform | #8a63ad
 Books and writers: book, writer, philosopher | #3f9471
 Films and directors: film, director | #4676b3
 
+### kiss-me-deadly-1955
+label: Kiss Me Deadly (1955)
+kind: film
+creator: Robert Aldrich
+via:
+  - source: intro-to-film-noir, engaged: 2026-11-30
+connections:
+  - to: christina-rossetti, note: "Rossetti's poem 'Remember' is featured prominently in the plot"
+
 ### roberta-flack
 label: Roberta Flack
 kind: musician
-discovered:
+via:
   - source: joni-mitchell, engaged: 2026-11-28, note: Covered Will You Still Love Me and Midnight Cowboy
 
 ### o-brother-where-art-thou-2000
 label: O Brother, Where Art Thou? (2000)
 kind: film
 creator: The Coen Brothers
-discovered:
+via:
   - source: a-serious-man-2009, aware: 2026-05, note: following the Coens
   - source: gillian-welch, aware: 2026-11-26, note: Heard Welch and Emmylou Harris sing the soundtrack on mom's radio, thread: folk
 
 ### lucinda-williams
 label: Lucinda Williams
 kind: musician
-discovered:
+via:
   - engaged: 2025-06-29, note: "Kaisa from SLS, introduction to folk," thread: folk
 
 ### gillian-welch
 label: Gillian Welch
 kind: musician
-discovered:
+via:
   - source: lucinda-williams, aware: 2026-02-25, thread: folk
   - engaged: 2026-10-26, note: "Time (The Revelator)", thread: Time and loss
 
 ### joni-mitchell
 label: Joni Mitchell
 kind: musician
-discovered:
+via:
   - source: lucinda-williams, engaged: 2026-02-26, note: "Miles of Aisles (Live), later in After Hours)", thread: folk
 
 ### fear-and-loathing-in-las-vegas-1998
 label: Fear and Loathing in Las Vegas (1998)
 kind: film
 creator: Terry Gilliam
-discovered:
+via:
   - source: brazil-1985, aware: 2026-04, note: Terry Gilliam!
   - source: thompson-fear-and-loathing, aware: 2026-11-27, thread: 60s counterculture
 
@@ -132,7 +142,7 @@ discovered:
 label: Fear and Loathing in Las Vegas
 kind: book
 creator: Hunter S. Thompson
-discovered:
+via:
   - source: fear-and-loathing-in-las-vegas-1998, aware: 2026-04, note: Knew of the book through the movie
   - source: joni-mitchell, aware: 2026-11-27, thread: 60s counterculture
   - source: didion-the-white-album, aware: 2026-11-27, thread: 60s counterculture
@@ -140,26 +150,26 @@ discovered:
 ### johann-sebastian-bach
 label: J. S. Bach
 kind: musician
-discovered:
+via:
   - source: joni-mitchell, engaged: 2026-11-24, note: followed folk counterpoint harmony (Judee Sill) back to the origin
 
 ### rear-window-1954
 label: Rear Window (1954)
 kind: film
 creator: Alfred Hitchcock
-discovered:
+via:
   - source: blow-out-1981, engaged: 2026-11-23, thread: 70s paranoia, note: Wes recommendation
 
 ### walt-whitman
 label: Walt Whitman
 kind: writer
-discovered:
+via:
   - source: jono, engaged: 2026-11-18, thread: Poetry
 
 ### christina-rossetti
 label: Christina Rossetti
 kind: writer
-discovered:
+via:
   - source: gerard-manley-hopkins, engaged: 2026-11-12, thread: Poetry, note: "Victorian inspiration, 'A Better Resurrection'"
   - source: voice-lessons, aware: 2026-11-11, note: "Assigned art song: When I am dead, my dearest by Samuel Coleridge-Taylor"
 
@@ -167,47 +177,47 @@ discovered:
 label: The Friends of Eddie Coyle (1973)
 kind: film
 creator: Peter Yates
-discovered:
+via:
   - source: out-of-the-past-1947, engaged: 2026-11-05, thread: Robert Mitchum
 
 ### gerard-manley-hopkins
 label: Gerard Manley Hopkins
 kind: writer
-discovered:
+via:
   - source: gaffney-fws, aware: 2024-04, engaged: 2026-11-03, thread: Time and loss, note: "First aware through Gaffney FWS, rediscovered Spring and Fall"
 
 ### hopkins-poems-and-prose
 label: Poems and Prose
 kind: book
 creator: Gerard Manley Hopkins
-discovered:
+via:
   - source: gerard-manley-hopkins, engaged: 2026-11-03
 
 ### kanafani-men-in-the-sun
 label: Men in the Sun
 creator: Ghassan Kanafani
 kind: book
-discovered:
+via:
   - source: between-worlds-2026, engaged: 2026-10-29, thread: Arab Israeli conflict
 
 ### elevator-to-the-gallows-1958
 label: Elevator to the Gallows (1958)
 kind: film
 creator: Louis Malle
-discovered:
+via:
   - source: dyer-but-beautiful, engaged: 2026-10-26
 
 ### between-worlds-2026
 label: Edward Said: Between Worlds (2026)
 kind: film
-discovered:
+via:
   - source: felix, engaged: 2026-10-24, thread: Arab Israeli conflict, note: 2026 AFI Fest screening @ the Chinese Theater
 
 ### said-orientalism
 label: Orientalism
 kind: book
 creator: Edward Said
-discovered:
+via:
   - source: sontag-on-photography, aware:2026-08, thread: Theory
   - source: edward-said, engaged: 2026-10-24
 
@@ -215,46 +225,46 @@ discovered:
 label: The White Album
 kind: book
 creator: Joan Didion
-discovered:
+via:
   - source: joan-didion, engaged: 2026-10-20, note: exploring narrative (we tell ourselves stories in order to live)
 
 ### the-trial-1962
 label: The Trial (1962)
 kind: film
 creator: Orson Welles
-discovered:
+via:
   - source: kafka-the-trial, aware: 2026-06, engaged: 2026-10-16
 
 ### william-wordsworth
 label: William Wordsworth
 kind: writer
-discovered:
+via:
   - source: rvh, engaged: 2026-10-16, note: "Discussion on Warner, The Sublime, and started his Preface", thread: Poetry
 
 ### out-of-the-past-1947
 label: Out of the Past (1947)
 kind: film
 creator: Jacques Tourneur
-discovered:
+via:
   - source: intro-to-film-noir, engaged: 2026-10-05, thread: Film noir
 
 ### edward-said
 label: Edward Said
 kind: writer
-discovered:
+via:
   - source: between-worlds-2026, engaged: 2026-10, thread: Arab Israeli conflict
 
 ### the-dupes-1972
 label: The Dupes (1972)
 creator: Tewfik Saleh
 kind: film
-discovered:
+via:
   - source: kanafani-men-in-the-sun, aware: 2026-10, thread: Arab Israeli conflict
 
 ### joan-didion
 label: Joan Didion
 kind: writer
-discovered:
+via:
   - source: jono, aware: 2022-11-04
   - engaged: 2026-09-28, note: "Initially interested in California and narrative. First exposure was to Why I Write, and shimmering images."
 
@@ -262,124 +272,117 @@ discovered:
 label: But Beautiful
 kind: book
 creator: Geoff Dyer
-discovered:
+via:
   - source: rvh, engaged: 2026-09-23, note: "Gifted copy, encouraged to explore beyond academic writing"
 
 ### intro-to-film-noir
 label: Intro to Film Noir
 kind: class
 creator: R.v.H.
-discovered:
+via:
   - engaged: 2026-09, source: college
 
 ### rvh
 label: R.v.H.
 kind: person
-discovered:
+via:
   - source: intro-to-film-noir, engaged: 2026-09
 
 ### voice-lessons
 label: Voice Lessons
 kind: class
 creator: Tamara
-discovered:
+via:
   - engaged: 2026-09, source: college
 
 ### the-maltese-falcon-1941
 label: The Maltese Falcon (1941)
 kind: film
 creator: John Huston
-discovered:
+via:
   - source: intro-to-film-noir, engaged: 2026-08-31, thread: Film noir
 
 ### sontag-on-photography
 label: On Photography
 kind: book
 creator: Susan Sontag
-discovered:
+via:
   - source: charli-xcx-music-fashion-film, engaged: 2026-08-18, note: camera: the sociology of being on film
 
 ### le-notti-bianche-1957
 label: Le Notti Bianche (1957)
 kind: film
 creator: Luchino Visconti
-discovered:
+via:
   - source: dostoevsky-white-nights, aware: 2026-05, engaged: 2026-08-09
 
 ### dostoevsky-notes-from-underground
 label: Notes From Underground
 kind: book
-connections:
-  - to: camus-the-stranger, relationship: influence
-discovered:
+creator: Fyodor Dostoevsky
+via:
   - source: camus-the-stranger, aware: 2026-05, engaged: 2026-08-02, thread: existential fiction
 
 ### charli-xcx-music-fashion-film
 label: "Music, Fashion, Film"
 kind: album
 creator: Charli XCX
-discovered:
+via:
   - source: holden, engaged: 2026-07, note: "played Girl, so confusing on aux"
 
 ### kafka-the-trial
 label: The Trial
 kind: book
 creator: Franz Kafka
-connections:
-  - to: the-trial-1962, relationship: adaptation
-  - to: camus-the-stranger, relationship: influence
-  - to: after-hours-1985, relationship: influence
-  - to: brazil-1985, relationship: influence
-discovered:
+via:
   - source: camus-the-stranger, engaged: 2026-06-21, thread: existential fiction
 
 ### from-russia-with-love-1963
 label: From Russia With Love (1963)
 kind: film
 creator: Terence Young
-discovered:
+via:
   - source: criterion-channel, engaged: 2026-06-19
 
 ### chan-is-missing-1982
 label: Chan Is Missing (1982)
 kind: film
 creator: Wayne Wang
-discovered:
+via:
   - source: letterboxd, engaged: 2026-06-09
 
 ### four-nights-of-a-dreamer-1971
 label: Four Nights of a Dreamer (1971)
 kind: film
-discovered:
+creator: Robert Bresson
+via:
   - source: dostoevsky-white-nights, engaged: 2026-05-24
 
 ### pickpocket-1959
 label: Pickpocket (1959)
 kind: film
-discovered:
+creator: Robert Bresson
+via:
   - source: le-samourai-1967, engaged: 2026-05-18, thread: lone operator, note: Bresson/Melville ascetic dialogue
 
 ### dostoevsky-white-nights
 label: White Nights
 kind: book
-connections:
-  - to: four-nights-of-a-dreamer-1971, relationship: adaptation
-  - to: le-notti-bianche-1957, relationship: adaptation
-discovered:
+creator: Fyodor Dostoevsky
+via:
   - source: fyodor-dostoevsky, engaged: 2026-05-16, note: Picked it up in a bookstore in Denmark for the flight home.
 
 ### criterion-channel
 label: The Criterion Channel
 kind: platform
-discovered:
+via:
   - engaged: 2026-05-16, source: letterboxd
 
 ### stranger-than-paradise-1984
 label: Stranger Than Paradise (1984)
 kind: film
-connections:
-  - to: chan-is-missing-1982, relationship: thematic, note: Influential black and white 1980s indie film about aimless wandering
-discovered:
+creator: Jim Jarmusch
+via:
   - source: jim-jarmusch
   - source: philosophy-abroad, engaged: 2026-05-12, note: Assigned/chosen for an essay on boredom; loved it.
 
@@ -387,141 +390,116 @@ discovered:
 label: Thief (1981)
 kind: film
 creator: Michael Mann
-discovered:
+via:
   - source: le-samourai-1967, engaged: 2026-05-07, thread: lone operator
 
 ### fyodor-dostoevsky
 label: Fyodor Dostoevsky
 kind: writer
-connections:
-  - to: dostoevsky-notes-from-underground, relationship: authorship
-  - to: dostoevsky-white-nights, relationship: authorship
-  - to: camus-the-myth-of-sisyphus, relationship: influence, note: Camus directly cites Dostoevsky in the Myth of Sisyphus.
-discovered:
+via:
   - source: dostoevsky-notes-from-underground, engaged: 2026-05
 
 ### jim-jarmusch
 label: Jim Jarmusch
 kind: director
-connections:
-  - to: stranger-than-paradise-1984, relationship: authorship
-  - to: ghost-dog-1999, relationship: authorship
-discovered:
+via:
   - source: ghost-dog-1999, engaged: 2026-05
 
 ### robert-bresson
 label: Robert Bresson
 kind: director
-connections:
-  - to: pickpocket-1959, relationship: authorship
-  - to: four-nights-of-a-dreamer-1971, relationship: authorship
-discovered:
+via:
   - source: pickpocket-1959, engaged: 2026-05
 
 ### the-conversation-1974
 label: The Conversation (1974)
 kind: film
 creator: Francis Ford Coppola
-connections:
-  - to: the-parallax-view-1974, relationship: thematic
-discovered:
+via:
   - source: the-parallax-view-1974, aware: 2023-04, engaged: 2026-04-15, thread: 70s paranoia, note: picked up paranoia thread in Copenhagen
 
 ### le-samourai-1967
 label: Le Samouraï (1967)
 kind: film
 creator: Jean-Pierre Melville
-connections:
-  - to: ghost-dog-1999, relationship: influence, note: Jarmusch built Ghost Dog on Le Samouraï's lone-hitman code and stillness.
-  - to: pickpocket-1959, relationship: thematic
-  - to: the-conversation-1974, relationship: thematic, note: Existentialist studies of lone operators who build their identity around mastery of their craft
-discovered:
+via:
   - source: the-parallax-view-1974, engaged: 2026-04-09, thread: 70s paranoia, mechanism: letterboxd, note: this movie is soooooooooooooo cool and awesome and it inspired me to want to be a better man honestly
 
 ### after-hours-1985
 label: After Hours (1985)
 kind: film
 creator: Martin Scorsese
-discovered:
+via:
   - source: letterboxd, engaged: 2026-03-27, note: Might have been through Collateral one night thread? (actually pretty sure)
 
 ### brazil-1985
 label: Brazil (1985)
 kind: film
 creator: Terry Gilliam
-discovered:
+via:
   - source: after-hours-1985, engaged: 2026-04-01, note: Unsure of exact origin, thread: absurd films
 
 ### a-serious-man-2009
 label: A Serious Man (2009)
 kind: film
 creator: The Coen Brothers
-discovered:
+via:
   - source: after-hours-1985, engaged: 2026-05-03, note: Unsure of exact origin, thread: absurd films
 
 ### camus-the-myth-of-sisyphus
 label: The Myth of Sisyphus
 kind: book
 creator: Albert Camus
-connections:
-  - to: camus-the-stranger, relationship: thematic
-discovered:
+via:
   - source: camus-the-stranger, engaged: 2026-04-01
 
 ### percy-the-moviegoer
 label: The Moviegoer
 kind: book
 creator: Walker Percy
-discovered:
+via:
   - source: camus-the-stranger, engaged: 2026-04, thread: existential fiction
 
 ### ghost-dog-1999
 label: Ghost Dog: The Way of the Samurai (1999)
 kind: film
-discovered:
+creator: Jim Jarmusch
+via:
   - source: le-samourai-1967, aware: 2026-04, thread: lone operator
 
 ### melancholia-2011
 label: Melancholia (2011)
 kind: film
 creator: Lars von Trier
-connections:
-  - to: kierkegaard-either-or, relationship: thematic
-discovered:
+via:
   - source: philosophy-abroad, engaged: 2026-03-31
 
 ### camus-the-stranger
 label: The Stranger
 kind: book
 creator: Albert Camus
-discovered:
+via:
   - source: study-abroad-copenhagen, engaged: 2026-03-12, note: Borrowed from the library.
 
 ### letterboxd
 label: Letterboxd
 kind: platform
-discovered:
+via:
   - aware: 2023-02-14
   - source: study-abroad-copenhagen, engaged: 2026-03-11, note: Copenhagen binge
 
 ### soren-kierkegaard
 label: Soren Kierkegaard
 kind: philosopher
-connections:
-  - to: kierkegaard-either-or, relationship: authorship
-  - to: camus-the-myth-of-sisyphus, relationship: influence
-  - to: camus-the-stranger, relationship: influence
-  - to: percy-the-moviegoer, relationship: influence
-discovered:
+via:
   - source: danny, aware: 2024
   - source: philosophy-abroad, engaged: 2026-03
 
 ### kierkegaard-either-or
 label: Either/Or
 kind: book
-connections:
-  - to: melancholia-2011, relationship: thematic
-discovered:
+creator: Soren Kierkegaard
+via:
   - source: soren-kierkegaard, aware: 2024
   - source: philosophy-abroad, engaged: 2026-03, note: Read excerpt: The Unhappiest One
 
@@ -529,70 +507,67 @@ discovered:
 label: Blow-Up (1966)
 kind: film
 creator: Michelangelo Antonioni
-connections:
-  - to: the-conversation-1974, relationship: influence
-  - to: blow-out-1981, relationship: influence
-discovered:
+via:
   - source: blow-out-1981, aware: 2026-03
 
 ### philosophy-abroad
 label: Philosophy (study abroad)
 kind: class
-discovered:
+via:
   - engaged: 2026-01, source: study-abroad-copenhagen
 
 ### study-abroad-copenhagen
 label: Study abroad, Copenhagen
 kind: school
-discovered:
+via:
   - engaged: 2026-01, source: college
 
 ### gaffney-fws
 label: Gaffney FWS
 kind: class
-discovered:
+via:
   - source: college, engaged: 2024-01
 
 ### college
 label: College
 kind: school
-discovered:
+via:
   - engaged: 2023-08
 
 ### blow-out-1981
 label: Blow Out (1981)
 kind: film
 creator: Brian de Palma
-discovered:
+via:
   - source: the-parallax-view-1974, engaged: 2023-04-10, thread: 70s paranoia
 
 ### the-parallax-view-1974
 label: The Parallax View (1974)
 kind: film
 creator: Alan J. Pakula
-discovered:
+via:
   - engaged: 2023-04-09, note: General interest in spy/paranoia thrillers around this time; no specific trigger.
 
 ### felix
 label: Felix
 kind: person
-discovered:
+via:
   - engaged: 2023
 
 ### holden
 label: Holden
 kind: person
-discovered:
+via:
   - engaged: 2023
 
 ### danny
 label: Danny
 kind: person
-discovered:
+via:
   - engaged: 2023
 
 ### jono
 label: Jono
 kind: person
-discovered:
+via:
   - engaged: 2022-06, note: RMP glory days

@@ -15,11 +15,7 @@
   --accent2-ink: #8a6d15;  /* dark amber — legible outline/text on an --accent2 fill */
   --grid-dot: #dcd8ca;     /* faint dot-grid backdrop on the precursors graph */
   --grain-opacity: 0.18;   /* film-grain layer strength (body::after) */
-  /* Connection relationship-type line colors (see js/precursors.js). */
-  --rel-adaptation: #86c06a;      /* light green */
-  --rel-influence:  #2f6d43;      /* darker green */
-  --rel-thematic:   #6f5340;      /* brown */
-  --rel-authorship: var(--muted); /* muted line (dashed) */
+  /* Discovery line colour (see RELATIONSHIP_TYPES in js/precursors.js). */
   --rel-discovery:  #4a72b0;      /* steel blue (Discovery view edges) */
   --radius: 14px;
   --radius-pill: 5px;      /* was a full pill (999px); now a soft 5px on all controls */
@@ -127,11 +123,7 @@
   /* --accent and --accent-ink are intentionally NOT overridden here — the accent
      treatment is identical in both modes (accent-ink only ever sits on an
      accent-green fill, so it needs no dark-background variant). */
-  /* Slightly lighter relationship colors so they read on the dark background.
-     --rel-authorship follows --muted automatically. */
-  --rel-adaptation: #9fd487;      /* light green */
-  --rel-influence:  #4f9c66;      /* darker green (kept visible on dark bg) */
-  --rel-thematic:   #b3906b;      /* lighter brown for dark bg */
+  /* Slightly lighter discovery colour so it reads on the dark background. */
   --rel-discovery:  #6f9bd6;
   --grid-dot: #302b23;            /* faint dot-grid backdrop (dark mode) */
   --grain-opacity: 0.06;          /* grain dialed back — light specks glow on dark */
@@ -2090,18 +2082,6 @@ a.post-tag:focus-visible { color: var(--ink); }
   color: var(--ink);
 }
 .precursors-card p:last-child { margin-bottom: 0; }
-/* Small dot before a mode line, in the mode-toggle colors (green = Discovery,
-   yellow = Connections), tying the copy back to the real UI. */
-.mode-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  vertical-align: middle;
-}
-.mode-dot--discovery { background: var(--accent); }
-.mode-dot--connections { background: var(--accent2); }
 
 /* Control clusters floating in the graph canvas corners (Option 1 layout).
    top-left = mode toggle, top-right = utilities + full screen. */
@@ -2349,30 +2329,6 @@ a.post-tag:focus-visible { color: var(--ink); }
   background: var(--surface);   /* solid, so it stays legible over the graph */
   overflow: hidden;
 }
-.mode-btn {
-  padding: 6px 14px;
-  border: none;
-  background: none;
-  color: var(--muted);
-  font-family: var(--font-sans);
-  font-size: var(--text-small);
-  text-align: center;
-  cursor: pointer;
-}
-.mode-btn + .mode-btn { border-left: 1px solid var(--line); }
-.mode-btn:hover { color: var(--ink); }
-.mode-btn.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-/* The Connections view reads as yellow (the logo's other dot) when active,
-   instead of the default green. Dark label so it stays legible on yellow in
-   both themes. */
-.mode-btn[data-mode="connections"].is-active {
-  background: var(--accent2);
-  color: #2b2600;
-}
-.mode-btn:focus-visible { outline: none; color: var(--ink); }
 
 /* Graph / List switch — same look as the old Discovery / Connections toggle
    (it reuses .mode-toggle for the frame), but its own button class so the
@@ -2432,7 +2388,11 @@ a.post-tag:focus-visible { color: var(--ink); }
    toolbar (and the line under it) stays the same height in both views. */
 .list-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; min-height: 32px; }
 .list-tools[hidden] { display: none; }
-.tl-tools { display: flex; align-items: center; gap: 12px; margin-left: auto; min-height: 32px; }
+/* Engaged / Aware key and the two line checkboxes, all at the right end. If
+   the bar is too narrow, the checkboxes wrap to a second row together instead
+   of running past the card divider. */
+.tl-tools { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; min-width: 0; min-height: 32px; }
+.tl-toggles { display: inline-flex; align-items: center; gap: 12px; }
 .tl-tools[hidden] { display: none; }
 /* Threads is a graph-only control (like the clock): hidden in List view, where
    the category + sort dropdowns take its place on the right. */
@@ -2620,7 +2580,6 @@ a.post-tag:focus-visible { color: var(--ink); }
    graphs. Hide the dev-only Tuning button and tighten the rest so they fit. */
 @media (max-width: 560px) {
   #graph-tuning-btn { display: none; }
-  .mode-btn { padding: 5px 9px; font-size: var(--text-tiny); }
 }
 
 /* Full-screen toggle: an icon button pinned to the graph's bottom-right. */
@@ -2962,7 +2921,12 @@ body.is-graph-faux-fs { overflow: hidden; }
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;   /* a card with several sections scrolls instead of cutting off */
+}
+/* More below the fold: fade the bottom edge (toggled in openDetail). */
+.detail-body.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
 }
 /* Only the connections list grows/scrolls; the note, discovered-via and posts
    keep their natural height. */
@@ -3067,8 +3031,8 @@ body.is-graph-faux-fs { overflow: hidden; }
 /* "Discovered via" list when a node has more than one discovery path. */
 .detail-discovered { margin-top: 0; }
 .detail-dv-list { list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: var(--text-tiny); }
-.detail-dv-list li + li { margin-top: 8px; }
-.detail-dv-list .detail-meta-note { margin: 8px 0 2px; }
+.detail-dv-list li + li { margin-top: 10px; }   /* each source reads as its own unit */
+.detail-dv-list .detail-meta-note { margin: 6px 0 2px; padding-left: 10px; font-size: var(--text-micro); line-height: 1.45; }   /* a step below the name it belongs to */
 .detail-dv-name { font-size: var(--text-small); }
 .detail-dv-sub { font-size: var(--text-micro); color: var(--muted); }   /* the dates line under a source */
 .detail-dv-when, .detail-dv-list .detail-conn-thread { margin-top: 2px; }
@@ -3160,6 +3124,41 @@ body.is-graph-faux-fs { overflow: hidden; }
   font-weight: var(--weight-semibold);
 }
 .detail-conn-note { margin-top: 3px; color: var(--muted); }
+/* "Connected to" rows on the card: just the name (no relationship prefix) and
+   the note under it. */
+/* A connection's note: same type as the discovery notes (serif italic, same
+   size and colour), just without the bar, tucked under the name. */
+.detail-connected .detail-meta-note {
+  margin: 2px 0 0;
+  padding: 0;
+  border-left: 0;
+}
+/* Each section after the first starts on its own divider, with the same
+   spacing: "Connections", "Led to" and "Posts" all match. */
+.detail-connected {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  cursor: default;
+}
+/* Card lists show their first 3 items; the rest wait behind "Show all (N)". */
+.detail-body .is-extra { display: none; }
+.detail-body .is-expanded .is-extra { display: revert; }
+.detail-more {
+  align-self: flex-start;   /* left-aligned under the list, even in the flex "Led to" column */
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-micro);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.detail-more:hover,
+.detail-more:focus-visible { color: var(--ink); outline: none; }
 /* Thread line ("↳ THREAD: x"). Muted like the note, its own line: uppercase key,
    lowercase value. The ↳ glyph sits low, so nudge it up to align with the text. */
 .detail-conn-thread { margin-top: 2px; color: var(--muted); font-size: var(--text-micro); }   /* details sit a step below their name */
@@ -4090,7 +4089,8 @@ body.is-graph-faux-fs { overflow: hidden; }
 .tl-arrowhead { fill: var(--tl-lit, var(--ink)); }
 /* Tree elbows inside a month: always faintly there (they're the structure of
    the month), dark with an arrowhead when lit. */
-.timeline-view .tl-link[data-tree] { opacity: 0.4; }
+/* Tree elbows (an entry to its indented sub-entry) follow "Show lines" like
+   every other line, so turning it off never makes them darker. */
 .timeline-view .tl-link.is-lit[data-tree] { opacity: 0.85; stroke: var(--tl-lit, var(--ink)); marker-end: url(#tl-arrow-tree); }
 /* Track: joins one entry's own dots along its row (heard of it → read it). */
 .tl-track { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 1 3; stroke-linecap: round; opacity: 0; }

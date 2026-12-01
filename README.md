@@ -394,19 +394,18 @@ now lives on `index.html`, so you'd only do this to get the old separate page ba
 
 `precursors.html` is a companion to the photo grid: a force-directed graph
 (rendered with D3) of *where* things were discovered and *how* you personally
-connect them. It has two views, toggled at the top of the page and both computed
-from the same data:
+connect them.
 
-- **Discovery** — every node that records a `discovered_via`, plus the nodes
-  named as each discovery `source` (friends, classes, platforms — all ordinary
-  nodes), with an edge from each source to what it led you to. An "engaged" discovery (you really sat with it) draws a
-  solid edge, labelled *Engagement* on hover; a lighter "aware" one (you'd just
-  heard of it) draws dashed, labelled *Awareness*. Nodes are green here.
-- **Connections** — the nodes wired together by their `connections`. Each
-  connection can carry a `relationship` type, colored per type with a legend;
-  directional types (adaptation, influence, authorship) draw an arrow from the
-  origin and enlarge the origin node, while the non-directional type (thematic)
-  is a plain symmetric line. Nodes are yellow here.
+- **Discoveries** (`via:`) — the graph shows every node with a `via:` entry, plus
+  the nodes named as each `source` (friends, classes, platforms — all ordinary
+  nodes), with an arrow from each source to what it led you to. An "engaged"
+  discovery (you really sat with it) draws a solid line; an "aware" one (you'd
+  just heard of it) draws dashed. Hubs are pale with a ring, normal items solid,
+  aware-only items an empty circle.
+- **Connections** (`connections:`) — two things that are related where neither
+  led you to the other. Each has a required note saying how. They have no
+  direction: write one on either item and it shows on both cards ("Connections
+  (N)") and as a grey dashed line on the Timeline (toggle: "Connections").
 
 **Graph / List switch.** The Discovery/Connections toggle is hidden (the page is
 Discovery-only); in its place a **Graph / List** switch flips the box to a ranked
@@ -470,33 +469,23 @@ automatically). A `### node-id` line starts a node and it runs until the next
 ### the-trial                    # "### id" starts a node — stable, unique, hand-picked slug
 label: The Trial                 # required — display name on the graph
 kind: book                       # required — free string: film, book, person, platform, class, album…
-creator: Franz Kafka             # optional — shown as the Author/Director line
-connections:                     # optional — one "- " item per line
-  - to: after-hours, relationship: influence, note: how the two connect
-  - to: brazil                   # bare "to" = untyped plain line; relationship/note optional
-discovered:                      # optional — one "- " item per line
+creator: Franz Kafka             # optional — the Author/Director line; links to the item with this exact name, if there is one
+via:                             # optional — how you came to it; one "- " item per line
   - source: philosophy-abroad, aware: 2024, engaged: 2026-03, thread: existential fiction, note: Read for class, mechanism: platform-letterboxd
   - engaged: 2026-05             # every field optional, but an entry can't be empty
-
-### four-nights-of-a-dreamer
-label: Four Nights of a Dreamer (1971)
-kind: film
-connections:
-  - to: pickpocket               # bare id = untyped, plain line
-discovered:
-  - source: the-parallax-view, engaged: 2026-03
+connections:                     # optional — always after via:; one "- " item per line
+  - to: after-hours, note: how the two connect    # the note is required
 ```
 
 Format rules: blank lines and `#` comments are ignored; a value containing a comma
 must be double-quoted (`note: "Girl, so confusing"`); dates are `YYYY`, `YYYY-MM`,
-or `YYYY-MM-DD`; a connection `relationship` (if given) must be `adaptation`,
-`influence`, `authorship`, or `thematic`; a discovery entry needs at least one
-field. `precursors.txt` opens with a commented template using every field as a
-cheat-sheet.
+or `YYYY-MM-DD`; a `via:` entry needs at least one field; a connection needs `to`
+and `note`. `precursors.txt` opens with a commented template using every field as
+a cheat-sheet.
 
 The fields below describe both the `.txt` keys and the JSON they compile to
-(`connections` → `{ to, relationship?, note? }`; `discovered` → `discovered_via`,
-with `aware`/`engaged` becoming `awareDate`/`engagedDate`).
+(`connections` → `{ to, note }`; `via` → `discovered_via`, with
+`aware`/`engaged` becoming `awareDate`/`engagedDate`).
 
 **Node fields:**
 - `id` — stable, unique, hand-picked (not auto-generated). It's what `connections`
@@ -512,25 +501,14 @@ with `aware`/`engaged` becoming `awareDate`/`engagedDate`).
   nodes do this — `soren-kierkegaard` → "Soren Kierkegaard").
 - `kind` — an open string, not a fixed list (`film`, `book`, `philosopher`,
   `person`, `platform`, `class`, `podcast`, …). New kinds need no code change.
-- `creator` — optional string: who made it. Shown on hover and in the detail card
-  as the "Director" line (for a `film`) or "Author" line (otherwise). If instead
-  another node points at this one with an `authorship` connection, that node is
-  used automatically and you can omit this field.
-- `connections` — an array of the other nodes this one connects to. Each entry is
-  either a **bare node id** (`"pickpocket"`) — an untyped, plain undirected line
-  with no hover label — or an object
-  **`{ "to": "<id>", "relationship": "<type>", "note": "<optional>" }`** where
-  `relationship` is one of the preset types:
-  - **Directional** (arrow points from this node to `to`, and grows this node's
-    size — one step per outgoing directional link): `adaptation`, `influence`,
-    `authorship` (drawn dashed). Write these only on the **origin's** side.
-  - **Non-directional** (symmetric line, no arrow, no size effect): `thematic`.
-
-  Each type has its own line color and a legend entry; the type name shows on edge
-  hover. An untyped connection behaves like `thematic` but shows no hover label. The
-  optional `note` is free text shown on edge hover (below the relationship label) —
-  use it to say *how* the two are connected. If a pair is written from both sides
-  and both carry a note, the first (in `nodes` order) is shown.
+- `creator` — optional, always a plain name: who made it. Shown in the detail card
+  as the "dir." line (for a `film`) or "by" line (otherwise). If another node has
+  exactly this name (`creator: Fyodor Dostoevsky`), the byline links to it, and
+  what this work led you to also counts toward that person's dot size.
+- `connections` — other nodes this one is related to, each `{ to, note }`. The note
+  (required) says *how* they're connected. No direction and no types: write it on
+  either item and it shows on both. Rule of thumb: if one item led you to the
+  other, that's a `via:` line (put the reason in its note), not a connection.
 - `discovered_via` — optional. An **array** of discovery events (a thing can be
   discovered more than once, by different routes), each an object with:
   - `source` — **another node's id**: where it came from. Sources are ordinary
@@ -577,15 +555,9 @@ with `aware`/`engaged` becoming `awareDate`/`engagedDate`).
   read and treated as a one-element array, so existing data keeps working.)
 
 Notes:
-- **Write connections on either side — or both.** Listing B under A, A under B, or
-  both describes the *same* single edge; it's drawn once either way, so you never
-  have to hunt down the "other" node to keep things in sync. Non-directional and
-  untyped links can safely appear on both sides. A **directional** type, though,
-  should live only on the origin's side — if the same pair is marked directional
-  from both ends, the origin is ambiguous, so it logs a console warning and falls
-  back to a plain undirected line rather than guessing.
-- Each view hides nodes that have no data for it (no connections in Connections, no
-  `discovered_via` in Discovery), so nothing floats disconnected. Partial,
+- **Write connections on either side.** Listing B under A or A under B describes
+  the same connection; it shows once either way.
+- The graph hides nodes with no `via:` data, so nothing floats disconnected. Partial,
   in-progress data is fine — a node simply appears in whichever view(s) it has data
   for. (A discovery with a `note`/`date` but no `source` still counts, showing as an
   orphan in Discovery.)

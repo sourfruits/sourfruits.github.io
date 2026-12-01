@@ -2,12 +2,9 @@
 // they personally connect. Reads data/precursors.json (the graph) and
 // data/posts.json — a node lists every post whose workId equals the node's id.
 //
-// Two views are computed from the *same* dataset at render time:
-//   Discovery   — every node that has a discovered_via, plus the nodes named as
-//                 their discovered_via.source, with source → node edges.
-//   Connections — nodes wired by their connections array; each connection is a
-//                 bare id (plain line) or { to, relationship } (typed, possibly
-//                 directional). In either view, nodes with no edges are omitted.
+// The graph shows discoveries: every node that has a discovered_via, plus the
+// nodes named as their discovered_via.source, with source → node edges.
+// (Authorship connections still feed creator bylines and node sizing.)
 //
 // All colors are set through the site's CSS custom properties (--accent, --accent2,
 // --rel-*, --ink, --muted, …), so the graph follows the light/dark theme toggle
@@ -62,7 +59,6 @@ const detail = document.getElementById("node-detail");
 const graphArea = document.querySelector(".graph-area");
 const legend = document.getElementById("graph-legend");
 const status = document.getElementById("status");
-const modeButtons = document.querySelectorAll(".mode-btn");
 const threadFilter = document.getElementById("thread-filter");
 const threadToggle = document.getElementById("thread-dropdown-toggle");
 const threadMenu = document.getElementById("thread-dropdown-menu");
@@ -90,13 +86,7 @@ const timelineCurEl = document.getElementById("timeline-current");
   host.innerHTML = LEARN_MORE_CARDS.map((card) => {
     const paras = card.body.trim().split(/\n\s*\n/).map((p) => {
       const text = p.trim();
-      // Colored dot before a mode line, matching the mode-toggle colors: green
-      // for Discovery, yellow for Connections. Keyed off the leading word, so
-      // only those lines get a dot.
-      let dot = "";
-      if (/^Discovery\b/.test(text)) dot = `<span class="mode-dot mode-dot--discovery" aria-hidden="true"></span>`;
-      else if (/^Connections\b/.test(text)) dot = `<span class="mode-dot mode-dot--connections" aria-hidden="true"></span>`;
-      return `<p>${dot}${text}</p>`;
+      return `<p>${text}</p>`;
     }).join("");
     const cls = card.callout ? "precursors-card precursors-card--callout" : "precursors-card";
     return `<article class="${cls}">` +
@@ -111,7 +101,6 @@ let allPosts = [];       // every post, for matching a node's workId to its post
 let nodeById = {};        // node id -> raw node, for the detail card's lookups
 let growthById = {};      // node id -> growth in the current view (nodeById holds
                           // raw nodes, which never carry the computed growth)
-let currentMode = "discovery";
 let simulation = null;
 let detailNodeId = null;  // id of the node whose detail card is open, or null
 
@@ -132,17 +121,10 @@ const nodeLayer = zoomLayer.append("g").attr("class", "nodes");
 // which made labels shimmer while the camera moved; unscaled text stays put.
 const labelLayer = svg.append("g").attr("class", "node-labels");
 
-// Preset relationship types for connections. Directional types draw an arrow
-// from the origin (the node the connection is written on) and grow the origin
-// node; non-directional types are symmetric with no arrow. Each has its own
-// line color (a CSS custom property, so it follows the theme) and legend label.
+// Line types drawn on the graph. Only discovery edges remain (source → the
+// thing it led to): an arrow, its colour and legend label. Connections aren't
+// drawn on the graph; they show on cards and the timeline.
 const RELATIONSHIP_TYPES = {
-  adaptation: { directional: true,  label: "Adaptation", color: "var(--rel-adaptation)" },
-  influence:  { directional: true,  label: "Influence",  color: "var(--rel-influence)" },
-  thematic:   { directional: false, label: "Thematic",   color: "var(--rel-thematic)" },
-  // Authorship is directional but doesn't grow the author directly; instead it
-  // propagates the authored work's own size (one hop) — see buildConnections.
-  authorship: { directional: true,  label: "Authorship", color: "var(--rel-authorship)", dashed: true, propagates: true },
   // Discovery is the Discovery view's only edge (source → discovered thing). It
   // reuses the exact directional treatment (arrow, colour, sizing) but is kept
   // out of the Connections legend via discoveryOnly.
@@ -361,6 +343,14 @@ function panToNode(node, animate, targetK) {
 // Prettify an id/slug for display, dropping a leading {type} segment, e.g.
 // "platform-letterboxd" -> "Letterboxd". Used for the discovered_via mechanism
 // (a platform/method, not a node), and as a fallback label.
+// The node a work's `creator` names: the node whose label matches it exactly
+// (ignoring case and spaces at the ends), or null if the creator is just a name.
+function creatorNodeOf(node, nodes) {
+  const name = typeof node.creator === "string" ? node.creator.trim().toLowerCase() : "";
+  if (!name) return null;
+  return nodes.find((n) => n.id !== node.id && String(n.label || "").trim().toLowerCase() === name) || null;
+}
+
 function humanizeId(id) {
   const parts = String(id).split("-");
   const rest = parts.slice(1).length ? parts.slice(1) : parts;
@@ -459,16 +449,15 @@ function buildDiscovery(data) {
   // Each source carries its direct "led to" list for the card's "Led to" section.
   ledTo.forEach((list, sourceId) => { included.get(sourceId).discoveryOut = list; });
 
-  // growth mirrors the Connections rule, in discovery terms: a node's own direct
-  // consciousness out-degree, plus (one hop, via authorship) the consciousness
-  // out-degree of each work it authored. Drives node size and the row "+N" badge.
-  const authored = new Map();   // author id -> [authored work ids]
+  // growth = a node's own direct consciousness (engaged) out-degree, plus (one
+  // hop) that of each work whose `creator` names this node. Drives node size
+  // and the row "+N" badge.
+  const authored = new Map();   // creator id -> [ids of their works]
   data.nodes.forEach((n) => {
-    (n.connections || []).forEach((c) => {
-      if (typeof c !== "object" || c.relationship !== "authorship" || !c.to) return;
-      if (!authored.has(n.id)) authored.set(n.id, []);
-      authored.get(n.id).push(c.to);
-    });
+    const c = creatorNodeOf(n, data.nodes);
+    if (!c) return;
+    if (!authored.has(c.id)) authored.set(c.id, []);
+    authored.get(c.id).push(n.id);
   });
   included.forEach((node, id) => {
     let g = consciousnessOut.get(id) || 0;
@@ -482,96 +471,6 @@ function buildDiscovery(data) {
   });
 
   return { nodes: [...included.values()], links };
-}
-
-// Connections view: content nodes, wired by each node's `connections` array.
-// Each entry is a bare node id (an untyped, plain link) or an object
-// { to, relationship } whose `relationship` is one of the preset types.
-//
-// We gather every entry per node pair, then resolve each pair to one edge:
-//   - untyped / non-directional types  → one symmetric line (dedup, no warning)
-//   - a single directional origin      → an arrow from that origin
-//   - directional on BOTH sides        → can't tell the origin, so warn and fall
-//                                         back to a plain undirected line
-// Directional edges also count toward their origin node's size (out-degree).
-function buildConnections(data) {
-  const nodes = data.nodes.map((n) => ({ ...n, growth: 0 }));
-  const known = new Set(nodes.map((n) => n.id));
-  const pairs = new Map();  // normalized "a b" key -> array of entries
-
-  data.nodes.forEach((node) => {
-    (node.connections || []).forEach((c) => {
-      const to = typeof c === "string" ? c : c && c.to;
-      if (!to || to === node.id) return;                   // ignore blanks/self-loops
-      if (!known.has(node.id) || !known.has(to)) return;    // skip dangling refs
-      let type = typeof c === "object" && typeof c.relationship === "string"
-        ? c.relationship.trim() : "";
-      if (type && !RELATIONSHIP_TYPES[type]) {
-        console.warn(`precursors: unknown relationship "${type}" on ${node.id} → ${to}; treating as untyped.`);
-        type = "";
-      }
-      const note = typeof c === "object" && typeof c.note === "string" ? c.note : "";
-      const key = [node.id, to].sort().join(" ");
-      if (!pairs.has(key)) pairs.set(key, []);
-      pairs.get(key).push({ from: node.id, to, type, note });
-    });
-  });
-
-  const edges = [];
-  pairs.forEach((entries) => {
-    const directional = entries.filter((e) => e.type && RELATIONSHIP_TYPES[e.type].directional);
-    // First note written for this pair (nodes order) wins, whichever side it's on.
-    const note = (entries.find((e) => e.note) || {}).note || "";
-    let edge;
-    if (directional.length === 0) {
-      // Untyped or non-directional: symmetric line. Prefer a typed entry's label.
-      const typed = entries.find((e) => e.type) || entries[0];
-      edge = { source: typed.from, target: typed.to, type: typed.type, directional: false };
-    } else {
-      const origins = new Set(directional.map((e) => e.from));
-      if (origins.size > 1) {
-        // Directional written from both ends — don't guess a direction.
-        const [a, b] = [...origins];
-        console.warn(`precursors: directional relationship on both sides of ${a} ↔ ${b}; drawing a plain line instead of guessing the direction.`);
-        edge = { source: directional[0].from, target: directional[0].to, type: "", directional: false };
-      } else {
-        const d = directional[0];
-        edge = { source: d.from, target: d.to, type: d.type, directional: true };
-      }
-    }
-    edge.note = note;
-    edges.push(edge);
-  });
-
-  // --- node size (growth) ---
-  // growth = a node's downstream influence, and it drives both node size and the
-  // hover/card "outgoing" count. It counts the node's own outgoing influence /
-  // adaptation edges; authorship links themselves DON'T count, but instead each
-  // authored work's OWN influence/adaptation reach is added — exactly one hop, so
-  // a work's downstream (third-level) activity never cascades back. So if work1
-  // influenced derivative1, that's +1 outgoing for work1 AND for work1's author.
-  const sizeOut = new Map();    // id -> influence/adaptation out-degree
-  const authored = new Map();   // id -> [ids of works it authored]
-  edges.forEach((e) => {
-    if (!e.directional) return;
-    if (RELATIONSHIP_TYPES[e.type].propagates) {
-      if (!authored.has(e.source)) authored.set(e.source, []);
-      authored.get(e.source).push(e.target);
-    } else {
-      sizeOut.set(e.source, (sizeOut.get(e.source) || 0) + 1);
-    }
-  });
-  nodes.forEach((n) => {
-    let g = sizeOut.get(n.id) || 0;
-    (authored.get(n.id) || []).forEach((workId) => { g += sizeOut.get(workId) || 0; });
-    n.growth = g;
-  });
-
-  // Only keep nodes that actually take part in a connection (as either end) —
-  // a node with no real connection data never appears as an isolated floating dot.
-  const connected = new Set();
-  edges.forEach((e) => { connected.add(e.source); connected.add(e.target); });
-  return { nodes: nodes.filter((n) => connected.has(n.id)), links: edges };
 }
 
 // --- rendering ------------------------------------------------------------
@@ -657,18 +556,31 @@ function refreshLabels() {
   positionLabels(sel.data(), sel);
 }
 
+// Dot styling, shared by the first render and live tuning. Every dot takes its
+// category's colour (see the categories block in precursors.txt):
+//   normal      → solid
+//   hub         → bigger, pale fill inside a solid ring
+//   aware only  → empty circle (heard of it, not yet got into it)
+// `sel` is the node <g> selection.
+function styleDots(sel) {
+  const aware = (d) => isAwareOnly(nodeById[d.id] || d);
+  sel.select("circle.node-dot")
+    .attr("r", nodeRadius)
+    .style("fill", (d) => isHub(d) ? `color-mix(in srgb, ${nodeColor(d)} 22%, var(--bg))`
+      : aware(d) ? "var(--bg)"
+      : nodeColor(d))
+    .style("stroke", (d) => isHub(d) || aware(d) ? nodeColor(d) : `color-mix(in srgb, ${nodeColor(d)} 75%, black)`)
+    .style("stroke-width", (d) => (isHub(d) ? 2.5 : aware(d) ? 1.5 : 1))
+    .style("stroke-dasharray", null);
+}
+
 // Re-apply node/link/label appearance in place, without rebuilding the graph or
 // restarting the force simulation — so tuning visual knobs never shifts the
 // layout. Only the true force knobs (see LAYOUT_KEYS) trigger a re-layout.
 function refreshVisuals() {
   nodeLayer.selectAll("g.node")
     .attr("class", (d) => `node${isHub(d) ? " is-hub" : ""}`)
-    .select("circle")
-      .attr("r", nodeRadius)
-      .style("fill", (d) => (isHub(d) ? `color-mix(in srgb, ${nodeColor(d)} 22%, var(--bg))` : nodeColor(d)))
-      .style("stroke", (d) => (isHub(d) ? nodeColor(d) : `color-mix(in srgb, ${nodeColor(d)} 75%, black)`))
-      .style("stroke-width", (d) => (isHub(d) ? 2.5 : 1))
-      .style("stroke-dasharray", null);   // hubs: pale fill + solid ring in their colour
+    .call(styleDots);
   linkLayer.selectAll("line.link")
     .style("stroke-width", (d) => (d.directional ? TUNING.linkWidth + 0.6 : TUNING.linkWidth));
   refreshLabels();
@@ -694,13 +606,12 @@ function truncateLabel(s, fs, max) {
   return out.trimEnd() + "…";
 }
 
-// A person node = author / philosopher / director by kind, or anything that
-// authored something (an outgoing authorship link). Used to abbreviate names.
+// A person node = author / philosopher / director by kind, or anything named as
+// another node's `creator`. Used to abbreviate names.
 function isPersonNode(d) {
   const kind = (d.kind || "").toLowerCase();
   if (kind === "author" || kind === "philosopher" || kind === "director") return true;
-  return Array.isArray(d.connections) &&
-    d.connections.some((c) => c && typeof c === "object" && c.relationship === "authorship");
+  return rawData.nodes.some((n) => { const c = creatorNodeOf(n, rawData.nodes); return c && c.id === d.id; });
 }
 
 // The label as drawn in the graph. For a person with a full first + last name,
@@ -716,11 +627,11 @@ function graphLabel(d) {
   return `${initial}. ${parts[parts.length - 1]}`;
 }
 
-// The line color for an edge: its relationship type's color, or the neutral
+// The line color for an edge: its line type's color, or the neutral
 // "thematic" color for an untyped connection.
 function edgeColor(d) {
   if (d.type && RELATIONSHIP_TYPES[d.type]) return RELATIONSHIP_TYPES[d.type].color;
-  return "var(--rel-thematic)";
+  return "var(--rel-discovery)";
 }
 
 // The hover label for a typed connection. Discovery edges read by strength —
@@ -730,7 +641,7 @@ function edgeLabel(d) {
   return d.type && RELATIONSHIP_TYPES[d.type] ? RELATIONSHIP_TYPES[d.type].label : "";
 }
 
-// Whether an edge is drawn dashed: authorship connections, and "aware" discovery
+// Whether an edge is drawn dashed: "aware" discovery
 // edges (a weaker, "just heard of it" link) — same dashed style for both.
 function edgeDashed(d) {
   if (d.strength === "aware") return true;
@@ -755,16 +666,10 @@ function edgeEnd(d) {
 // pannable/hoverable around it. Escape or the × dismisses it; clicking the same
 // node toggles it shut.
 
-// The creator node (author/director) whose authorship connection points at this
-// node, or null. Authorship is written on the creator, aimed at the work.
+// The creator node (author/director) for this work, or null when its
+// `creator` is just a name with no node of its own.
 function creatorOf(node) {
-  for (const n of rawData.nodes) {
-    for (const c of n.connections || []) {
-      const to = typeof c === "string" ? c : c && c.to;
-      if (to === node.id && typeof c === "object" && c.relationship === "authorship") return n;
-    }
-  }
-  return null;
+  return creatorNodeOf(node, rawData.nodes);
 }
 
 // The label for a work's creator, decided by the *work's* kind (not the maker's).
@@ -777,8 +682,8 @@ function creatorCredit(role) {
   return role === "Director" ? "dir." : "by";
 }
 
-// The creator for a node: a real node linked by an authorship connection if there
-// is one, else the node's own plain `creator` string. Either way the role comes
+// The creator for a node: the creator node if `creator` matches one, else the
+// plain `creator` string. Either way the role comes
 // from this work's kind (see creatorRole). Returns { name, role } or null.
 function creatorInfo(node) {
   const role = creatorRole(node.kind);
@@ -788,36 +693,29 @@ function creatorInfo(node) {
   return null;
 }
 
-// Every connection touching this node, gathered from both ends of the dataset:
-// the ones written on it (outgoing) and the ones on other nodes aimed at it
-// (incoming). Incoming authorship is left out — it's shown as the author line.
-// Dangling refs and unknown relationship types are dropped/neutralised.
-function connectionsFor(node) {
-  const out = [];
-  const push = (otherId, rel, note, dir) => {
+// How many items a card list shows before "Show all (N)".
+const CARD_LIST_CAP = 3;
+// "Show all (N)" / "Show less" on a card list: toggles the hidden extra items.
+detail.addEventListener("click", (e) => {
+  const btn = e.target.closest(".detail-more");
+  if (!btn) return;
+  const open = btn.parentElement.classList.toggle("is-expanded");
+  btn.textContent = open ? "Show less" : `Show all (${btn.dataset.total})`;
+});
+
+// Every connection touching this node, from either end (a connection is written
+// on one item but belongs to both), merged per other item: [{ other, notes }].
+function connectedTo(node) {
+  const byOther = new Map();
+  const add = (otherId, note) => {
     const other = nodeById[otherId];
-    if (!other) return;
-    out.push({ other, rel: rel && RELATIONSHIP_TYPES[rel] ? rel : "", note: note || "", dir });
+    if (!other || other.id === node.id) return;
+    if (!byOther.has(other.id)) byOther.set(other.id, { other, notes: [] });
+    if (note && !byOther.get(other.id).notes.includes(note)) byOther.get(other.id).notes.push(note);
   };
-  (node.connections || []).forEach((c) => {
-    const to = typeof c === "string" ? c : c && c.to;
-    if (!to || to === node.id) return;
-    const rel = typeof c === "object" && c.relationship ? c.relationship : "";
-    const note = typeof c === "object" && c.note ? c.note : "";
-    push(to, rel, note, "out");
-  });
-  rawData.nodes.forEach((n) => {
-    if (n.id === node.id) return;
-    (n.connections || []).forEach((c) => {
-      const to = typeof c === "string" ? c : c && c.to;
-      if (to !== node.id) return;
-      const rel = typeof c === "object" && c.relationship ? c.relationship : "";
-      if (rel === "authorship") return;  // shown as the author/director line
-      const note = typeof c === "object" && c.note ? c.note : "";
-      push(n.id, rel, note, "in");
-    });
-  });
-  return out;
+  (node.connections || []).forEach((c) => add(c.to, c.note));
+  rawData.nodes.forEach((n) => (n.connections || []).forEach((c) => { if (c.to === node.id) add(n.id, c.note); }));
+  return [...byOther.values()];
 }
 
 // Capitalize the first letter (thread values are stored lowercase but display
@@ -847,7 +745,7 @@ function threadLine(thread) {
 function connectionRowHTML(c) {
   const t = c.rel && RELATIONSHIP_TYPES[c.rel];
   const relLabel = t ? t.label : "Connection";
-  const relColor = t ? t.color : "var(--rel-thematic)";
+  const relColor = t ? t.color : "var(--rel-discovery)";
   // Directional types get an arrow; a typed non-directional one (thematic) gets
   // a dash to mark the symmetric link, mirroring the arrow's slot.
   const glyph = t ? (t.directional ? (c.dir === "out" ? " →" : " ←") : " —") : "";
@@ -859,9 +757,7 @@ function connectionRowHTML(c) {
   // After the title: the target's own downstream count. Both modes prefix it with
   // an arrow — Connections = downstream influence, Discovery = onward discoveries.
   const onwardText = `→ ${onward}`;
-  const onwardTitle = currentMode === "discovery"
-    ? `leads to ${onward} more discover${onward === 1 ? "y" : "ies"} downstream`
-    : `${onward} downstream influence${onward === 1 ? "" : "s"}`;
+  const onwardTitle = `leads to ${onward} more discover${onward === 1 ? "y" : "ies"} downstream`;
   // Discovery rows drop the "Discovery →" relationship prefix — it's redundant
   // under the "Led to N discoveries" heading — and instead show the name itself
   // in the discovery blue + bold (see .detail-conn.is-discovery in the CSS).
@@ -885,53 +781,21 @@ function connectionRowHTML(c) {
   return html;
 }
 
-// The card's list section, which differs by mode. In Discovery it's "Led to"
-// (the node's outgoing discovery edges); in Connections it's the connection
-// relationships with the total/outgoing stats. Returns { rows, label } — rows
-// are connectionRowHTML-shaped so the same component renders both.
-// The "+N" shown on a row = the other node's own downstream reach (only for
-// outgoing rows): influence in Connections, consciousness in Discovery. The list
-// is ordered by it, most-downstream first.
+// The card's list section: "Led to" (the node's outgoing discovery edges).
+// Returns { rows, label }. The "+N" on a row = that node's own onward
+// discoveries; the list is ordered by it, most-downstream first.
 function onwardOf(c) {
   return c.dir === "out" ? (growthById[c.other.id] || 0) : 0;
 }
 function byOnwardDesc(a, b) {
   return onwardOf(b) - onwardOf(a);
 }
-// Connections list order — by relationship type *and* direction. Untyped/plain
-// links last. Within a group, the "+N" (downstream reach) still sorts descending.
-const CONN_ORDER = [
-  { type: "authorship" },              // always outgoing ("authored X")
-  { type: "adaptation", dir: "in" },   // "adaptation of ←"
-  { type: "influence",  dir: "out" },  // "influenced →"
-  { type: "adaptation", dir: "out" },  // "adapted into →"
-  { type: "influence",  dir: "in" },   // "influenced by ←"
-  { type: "thematic" },                // non-directional
-];
-function connRank(c) {
-  for (let i = 0; i < CONN_ORDER.length; i++) {
-    const o = CONN_ORDER[i];
-    if (o.type === c.rel && (!o.dir || o.dir === c.dir)) return i;
-  }
-  return CONN_ORDER.length;   // untyped / anything else, last
-}
-function byConnOrder(a, b) {
-  return connRank(a) - connRank(b) || onwardOf(b) - onwardOf(a);
-}
 function cardConnections(node) {
-  if (currentMode === "discovery") {
-    const rows = (node.discoveryOut || [])
-      .map((d) => ({ other: nodeById[d.to], rel: "discovery", thread: d.thread || "", dir: "out" }))
-      .filter((r) => r.other)
-      .sort(byOnwardDesc);
-    return { rows, label: `Led to (${rows.length}) discover${rows.length === 1 ? "y" : "ies"}` };
-  }
-  const rows = connectionsFor(node).sort(byConnOrder);
-  let label = `Connections (${rows.length})`;
-  // Same downstream-influence count as node size / the hover card.
-  const out = growthById[node.id] || node.growth || 0;
-  if (out) label += ` · ${out} outgoing`;
-  return { rows, label };
+  const rows = (node.discoveryOut || [])
+    .map((d) => ({ other: nodeById[d.to], rel: "discovery", thread: d.thread || "", dir: "out" }))
+    .filter((r) => r.other)
+    .sort(byOnwardDesc);
+  return { rows, label: `Led to (${rows.length})` };
 }
 
 function openDetail(node, event, skipCamera) {
@@ -954,7 +818,7 @@ function openDetail(node, event, skipCamera) {
   // fixed while the content fills (and scrolls within) the panel's height.
   let body = "";
 
-  // "Discovered via" is a Discovery-mode section — omitted in Connections. One
+  // "Discovered via" section. One
   // entry reads as a single line; more than one becomes a small list (same
   // pattern as Posts). A source-less entry shows an em-dash; its note still
   // explains the untraceable origin.
@@ -999,10 +863,10 @@ function openDetail(node, event, skipCamera) {
   const dvThread = (d) => (d.thread ? `&nbsp;· <span class="detail-dv-thread">Thread: ${threadLink(d.thread)}</span>` : "");
   // Hairline separating the title block from the metadata (Discovery only — in
   // Connections the connections section's own top border does the separating).
-  if (currentMode === "discovery" && dvs.length) head += `<hr class="detail-rule">`;
+  if (dvs.length) head += `<hr class="detail-rule">`;
   // Every card uses the same "DISCOVERED VIA" section (like "LED TO" and
   // "POSTS"), one row per source — a single source is just a one-row list.
-  if (currentMode === "discovery" && dvs.length) {
+  if (dvs.length) {
     // "Discovered via": one row per source, oldest first. The label says what
     // the row is —
     //   • a row with a source: "Discovered via <source>" ("Aware via <source>"
@@ -1019,11 +883,18 @@ function openDetail(node, event, skipCamera) {
         const heardOnly = d.awareDate && !d.engagedDate;
         li += `<div class="detail-dv-name">${label(heardOnly ? "Aware via" : "Discovered via")}${dvLabel(d)}</div>`;
         const when = heardOnly ? dates.replace(/(^|>)Aware /, "$1") : dates;   // the label already says "Aware"
-        if (when) li += `<div class="detail-dv-when detail-dv-sub">${when}</div>`;
+        // Date and thread share one small line ("Nov 12, 2026 · Thread: Poetry").
+        // The thread is a nowrap unit with its "·" glued to the date, so if the
+        // line is too long the whole thread drops to the next line.
+        const thread = d.thread ? `<span class="detail-dv-thread">Thread: ${threadLink(d.thread)}</span>` : "";
+        const sub = when && thread ? `${when}&nbsp;· ${thread}` : (when || thread);
+        if (sub) li += `<div class="detail-dv-when detail-dv-sub">${sub}</div>`;
       } else if (dates) {
         li += `<div class="detail-dv-name">${d.awareDate ? "" : label("Discovered")}<span class="detail-dv-when">${dates}</span></div>`;
+        li += threadLine(d.thread);
+      } else {
+        li += threadLine(d.thread);
       }
-      li += threadLine(d.thread);
       if (d.note) li += dvNote(d);
       return li + `</li>`;
     };
@@ -1031,20 +902,39 @@ function openDetail(node, event, skipCamera) {
     body += `<div class="detail-discovered"><ul class="detail-dv-list">${items}</ul></div>`;
   }
 
-  // List section — "Led to" in Discovery, "Connections" in Connections (see
-  // cardConnections).
+  // Card lists (Led to, Connections, Posts) show their first CARD_LIST_CAP
+  // items; the rest are hidden behind a "Show all (N)" toggle, so one long
+  // list never pushes the sections below it out of sight.
+  const capped = (items) => items.map((html, i) =>
+    i < CARD_LIST_CAP ? html : html.replace(/^<(\w+) class="/, '<$1 class="is-extra ').replace(/^<li>/, '<li class="is-extra">'));
+  const moreButton = (n) => n > CARD_LIST_CAP
+    ? `<button type="button" class="detail-more" data-total="${n}">Show all (${n})</button>` : "";
+
+  // "Led to" — what this item led you to (see cardConnections).
   const { rows: conns, label: connLabel } = cardConnections(node);
-  if (conns.length === 1 && currentMode === "discovery") {
-    // One discovery: no section heading — "Led to <name>" on one line.
-    const one = connectionRowHTML(conns[0])
-      .replace('class="detail-conn is-discovery"', 'class="detail-conn is-discovery is-single"')
-      .replace('<span class="detail-conn-main"', '<span class="detail-meta-label">Led to</span> <span class="detail-conn-main"');
-    body += `<div class="detail-conn-section"><div class="detail-connections">${one}</div></div>`;
-  } else if (conns.length) {
+  // Same heading format as "Connections (N)" and "Posts (N)", even for one.
+  if (conns.length) {
     body += `<div class="detail-conn-section">` +
             `<div class="detail-section-label">${connLabel}</div>` +
-            `<div class="detail-connections">${conns.map(connectionRowHTML).join("")}</div>` +
+            `<div class="detail-connections">${capped(conns.map(connectionRowHTML)).join("")}</div>` +
+            moreButton(conns.length) +
             `</div>`;
+  }
+
+  // Connected to — the node's connections, written on either end (a connection
+  // has no direction: it shows on both items' cards), each with its note.
+  const linked = connectedTo(node);
+  if (linked.length) {
+    // Same row format as the "Discovered via" list above: the name in its
+    // category colour, then the note as a quote bar in that colour.
+    const rows = linked.map(({ other, notes }) =>
+      `<li><div class="detail-dv-name">` +
+        `<span class="detail-source-link" style="color:${nodeColor(other)}" data-node-id="${escapeHTML(other.id)}" role="button" tabindex="0" title="Open ${escapeHTML(other.label)}">${escapeHTML(other.label)}</span>` +
+      `</div>` +
+      notes.map((n) => `<div class="detail-meta-note" style="border-left-color:${nodeColor(other)}">${escapeHTML(n)}</div>`).join("") +
+      `</li>`);
+    body += `<div class="detail-connected"><div class="detail-section-label">Connections (${linked.length})</div>` +
+            `<ul class="detail-dv-list">${capped(rows).join("")}</ul>${moreButton(linked.length)}</div>`;
   }
 
   // Posts — every post whose workId matches this node's id (the node id IS the
@@ -1059,9 +949,9 @@ function openDetail(node, event, skipCamera) {
   if (matchedPosts.length) {
     const items = matchedPosts.map((p) =>
       `<li><a class="detail-post-link" href="post.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="${escapeHTML(p.title)}">${escapeHTML(p.title)}</a></li>`
-    ).join("");
-    body += `<div class="detail-posts"><div class="detail-section-label">Posts</div>` +
-            `<ul class="detail-post-list">${items}</ul></div>`;
+    );
+    body += `<div class="detail-posts"><div class="detail-section-label">Posts (${matchedPosts.length})</div>` +
+            `<ul class="detail-post-list">${capped(items).join("")}</ul>${moreButton(matchedPosts.length)}</div>`;
   }
 
   // Fixed footer under the scrolling body: "See in  Timeline  Graph  List",
@@ -1072,6 +962,12 @@ function openDetail(node, event, skipCamera) {
     `<button type="button" class="detail-goto" data-goto="list">List</button>` +
     `</div>`;
   detail.innerHTML = head + `<div class="detail-body">${body}</div>` + foot;
+  // Soft fade at the bottom edge while there's more to scroll to, so a section
+  // cut off by the panel's edge reads as "scroll for more" rather than clipped.
+  const bodyEl = detail.querySelector(".detail-body");
+  const syncFade = () => bodyEl.classList.toggle("has-more", bodyEl.scrollTop + bodyEl.clientHeight < bodyEl.scrollHeight - 2);
+  bodyEl.addEventListener("scroll", syncFade, { passive: true });
+  requestAnimationFrame(syncFade);
 
   // The header stays fixed; the body fills the panel height and its connections
   // list scrolls (CSS). The panel is docked, so there's no positioning to do.
@@ -1170,12 +1066,10 @@ if (detail) {
   });
 }
 
-function render(mode) {
+function render() {
   closeDetail(true);  // node objects are rebuilt here; drop any stale open card at once
 
-  const graph = mode === "connections"
-    ? buildConnections(rawData)
-    : buildDiscovery(rawData);
+  const graph = buildDiscovery(rawData);
 
   const { w, h } = size();
   autoFit = true;  // reframe this fresh layout as it settles
@@ -1186,15 +1080,11 @@ function render(mode) {
   labelLayer.style("transition", "none").style("opacity", 0);
 
   // Count each node's connections in this view (edges touching it), for the
-  // hover card. Done now, while link endpoints are still plain ids. Incoming
-  // authorship is folded into the work's "director/author" line (not shown or
-  // counted as a connection), so it doesn't add to the target's count — keeping
-  // the hover count in step with the expanded card's "Connections (N)".
+  // hover card. Done now, while link endpoints are still plain ids.
   const degree = new Map();
   graph.links.forEach((l) => {
     const s = idOf(l.source), t = idOf(l.target);
     degree.set(s, (degree.get(s) || 0) + 1);
-    if (l.type === "authorship") return;   // don't count it on the authored work
     degree.set(t, (degree.get(t) || 0) + 1);
   });
   graph.nodes.forEach((n) => { n.degree = degree.get(n.id) || 0; });
@@ -1273,17 +1163,8 @@ function render(mode) {
   nodeEnter.append("circle").attr("class", "node-dot");
 
   const nodeAll = nodeEnter.merge(node)
-    .attr("class", (d) => `node${isHub(d) ? " is-hub" : ""}`);
-
-  // Leaves are solid; hubs get a pale fill inside a solid ring.
-  // Leaves take their category's colour (see the categories block in
-  // precursors.txt), so the graph and the timeline match.
-  nodeAll.select("circle.node-dot")
-    .attr("r", nodeRadius)
-    .style("fill", (d) => (isHub(d) ? `color-mix(in srgb, ${nodeColor(d)} 22%, var(--bg))` : nodeColor(d)))
-    .style("stroke", (d) => (isHub(d) ? nodeColor(d) : `color-mix(in srgb, ${nodeColor(d)} 75%, black)`))
-    .style("stroke-width", (d) => (isHub(d) ? 2.5 : 1))
-    .style("stroke-dasharray", null);   // hubs: pale fill + solid ring in their colour
+    .attr("class", (d) => `node${isHub(d) ? " is-hub" : ""}`)
+    .call(styleDots);
 
   // Labels live in the top layer (not in the node groups) so they always paint in
   // front. Position (x/y/anchor) is set per tick by positionLabels.
@@ -1358,7 +1239,7 @@ function render(mode) {
   simulation.tick(90);
   simulation.restart();
 
-  renderLegend(mode);
+  renderLegend();
   applyFocus();   // also refreshes labels; re-derives the click/hover fade
 }
 
@@ -1623,7 +1504,7 @@ function linkKey(d) {
   return `${idOf(d.source)}->${idOf(d.target)}:${d.strength || ""}`;
 }
 
-function renderLegend(mode) {
+function renderLegend() {
   legend.setAttribute("aria-hidden", "false");
   // Hollow/dashed swatch = a hub (high out-degree); shown in both modes.
   // One coloured dot per category (only those with something on the graph).
@@ -1633,14 +1514,6 @@ function renderLegend(mode) {
   const catItems = cats.map(([name, c]) =>
     `<span class="legend-item"><span class="legend-swatch swatch-dot" style="background:${c}"></span>${escapeHTML(name)}</span>`).join("");
   const hubItem = catItems + `<span class="legend-item"><span class="legend-swatch swatch-hub"></span>Hub</span>`;
-  if (mode === "connections") {
-    // Hub first, then one entry per relationship type (discovery excluded — it's
-    // not used here), coloured to match its line; directional types get an arrow.
-    legend.innerHTML = hubItem + Object.values(RELATIONSHIP_TYPES).filter((t) => !t.discoveryOnly).map((t) =>
-      `<span class="legend-item"><span class="legend-swatch" style="border-top-color:${t.color}${t.dashed ? ";border-top-style:dashed" : ""}"></span>${t.label}${t.directional ? " →" : ""}</span>`
-    ).join("");
-    return;
-  }
   // Kept short: the categories, then one row for the two kinds of line. (Hubs
   // explain themselves: bigger, ringed, always labelled.)
   const dc = "var(--muted)";   // lines take their categories' colours, so the key is neutral
@@ -1690,19 +1563,15 @@ function dragEnd(event, d) {
   d.fx = null; d.fy = null;
 }
 
-// --- mode toggle & sizing -------------------------------------------------
+// --- graph reset --------------------------------------------------------
 
-function setMode(mode) {
-  currentMode = mode;
+function resetGraph() {
   // A rebuilt graph drops any thread highlight; clear the state and any classes
   // lingering on reused elements (the node join resets node classes, but labels
   // and links are merged and keep theirs).
   activeThread = null;
   threadKeep = null;
   syncThreadMenu();
-  // Threads + timeline are Discovery-view concepts; hide them in Connections.
-  if (threadFilter) threadFilter.hidden = mode !== "discovery";
-  if (timelineBtn) timelineBtn.hidden = mode !== "discovery";
   // Close the scrubber (state only — the dim/classes are cleared just below).
   stopPlay();
   scrubOpen = false;
@@ -1710,17 +1579,8 @@ function setMode(mode) {
   if (timelineBtn) timelineBtn.setAttribute("aria-pressed", "false");
   nodeLayer.selectAll("g.node").classed("is-thread-dim", false).classed("is-thread-origin", false);
   linkLayer.selectAll("line.link").classed("is-thread-dim", false);
-  modeButtons.forEach((btn) => {
-    const active = btn.dataset.mode === mode;
-    btn.classList.toggle("is-active", active);
-    btn.setAttribute("aria-pressed", active ? "true" : "false");
-  });
-  if (rawData) render(mode);
+  if (rawData) render();
 }
-
-modeButtons.forEach((btn) => {
-  btn.addEventListener("click", () => setMode(btn.dataset.mode));
-});
 
 // --- Threads highlight -----------------------------------------------------
 // A "thread" is the through-line label on discovered_via entries. Selecting one
@@ -2097,7 +1957,7 @@ if (resetBtn) {
   resetBtn.addEventListener("click", () => {
     posCache.clear();
     autoFit = true;
-    if (rawData) render(currentMode);
+    if (rawData) render();
   });
 }
 
@@ -2584,7 +2444,7 @@ function initTuningPanel() {
       val.textContent = TUNING[key];
       if (!rawData) return;
       // Force knobs re-lay-out; visual knobs update in place (layout stays put).
-      if (LAYOUT_KEYS.has(key)) render(currentMode);
+      if (LAYOUT_KEYS.has(key)) render();
       else refreshVisuals();
     });
     row.append(head, input);
@@ -2619,7 +2479,7 @@ function initTuningPanel() {
       input.value = TUNING_DEFAULTS[key];
       val.textContent = TUNING_DEFAULTS[key];
     });
-    if (rawData) render(currentMode);
+    if (rawData) render();
   });
   tuningPanel.appendChild(reset);
 
@@ -2681,7 +2541,7 @@ Promise.all([
     graph.nodes.forEach((n) => { nodeById[n.id] = n; });
     status.textContent = "";
     buildThreadMenu();
-    setMode(currentMode);
+    resetGraph();
     setView("graph");   // the page opens on the Graph view (Timeline / List one click away)
   })
   .catch((err) => {
