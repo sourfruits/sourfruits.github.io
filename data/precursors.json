@@ -321,6 +321,12 @@
           "engagedDate": "2026-10-26",
           "note": "Miles Davis score"
         }
+      ],
+      "connections": [
+        {
+          "to": "the-trial-1962",
+          "note": "Jeanne Moreau my nonchalant goat"
+        }
       ]
     },
     {
