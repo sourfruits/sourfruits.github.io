@@ -87,7 +87,7 @@
 
 ## categories
 Music: musician, album | #c4623a
-People and places: person, school, class, platform | #8a63ad
+People and places: person, school, class, platform, period | #8a63ad
 Books and writers: book, writer, philosopher | #3f9471
 Films and directors: film, tv, director | #4676b3
 
@@ -113,21 +113,6 @@ kind: musician
 via:
   - source: joni-mitchell, engaged: 2026-11-28, note: Covered Will You Still Love Me and Midnight Cowboy
 
-### innocence-of-father-brown
-label: The Innocence of Father Brown
-kind: book
-creator: G. K. Chesterton
-via:
-  - source: columbo-murder-by-the-book-1971, aware: 2026-04, engaged: 2026-11-10, thread: Murder mystery, note: "looking for murder mysteries, found upon the og archetype"
-
-### orthodoxy
-label: Orthodoxy
-kind: book
-creator: G. K. Chesterton
-via:
-  - source: mere-christianity, aware: 2026-04-17, thread: Faith
-  - source: innocence-of-father-brown, note: parables of paradox
-
 ### o-brother-where-art-thou-2000
 label: O Brother, Where Art Thou? (2000)
 kind: film
@@ -149,12 +134,18 @@ kind: musician
 via:
   - engaged: 2025-06-29, note: "Kaisa from SLS, introduction to folk", thread: Folk
 
+### fall-2026
+label: Fall 2026
+kind: period
+via:
+  - engaged: 2026-10
+
 ### gillian-welch
 label: Gillian Welch
 kind: musician
 via:
   - source: lucinda-williams, aware: 2026-02-25, thread: Folk
-  - engaged: 2026-10-26, note: "Time (The Revelator)", thread: Time and loss
+  - source: fall-2026, engaged: 2026-10-26, note: "Time (The Revelator)", thread: Time and loss
 
 ### joni-mitchell
 label: Joni Mitchell
@@ -216,7 +207,8 @@ via:
 label: Gerard Manley Hopkins
 kind: writer
 via:
-  - source: gaffney-fws, aware: 2024-04, engaged: 2026-11-03, thread: Time and loss, note: "First aware through Gaffney FWS, rediscovered Spring and Fall"
+  - source: gaffney-fws, aware: 2024-04, note: First aware through Gaffney FWS
+  - source: fall-2026, engaged: 2026-11-03, thread: Time and loss, note: rediscovered Spring and Fall
 
 ### hopkins-poems-and-prose
 label: Poems and Prose
@@ -457,21 +449,6 @@ creator: Jean-Pierre Melville
 via:
   - source: the-parallax-view-1974, engaged: 2026-04-09, thread: 70s paranoia, note: this movie is soooooooooooooo cool and awesome and it inspired me to want to be a better man honestly
 
-### columbo-murder-by-the-book-1971
-label: "Columbo: Murder by the Book (1971)"
-kind: film
-creator: Steven Spielberg
-via:
-  - source: monk-2002, engaged: 2026-04-03, note: Unsure connection
-
-### gilead
-label: Gilead
-kind: book
-creator: Marilynne Robinson
-via:
-  - source: never-let-me-go, aware: 2026-03-16, thread: Interior fiction
-  - source: mere-christianity, aware: 2026-03-16
-
 ### m-train
 label: M Train
 kind: book
@@ -582,19 +559,6 @@ kind: class
 via:
   - source: college, engaged: 2024-01
 
-### mere-christianity
-label: Mere Christianity
-kind: book
-creator: C. S. Lewis
-via:
-  - source: cs-lewis, engaged: 2024-10-28
-
-### monk-2002
-label: Monk (2002)
-kind: tv
-via:
-  - source: chairs, engaged: 2024-04
-
 ### college
 label: College
 kind: school
@@ -645,18 +609,6 @@ label: Jono
 kind: person
 via:
   - engaged: 2022-06, note: RMP glory days
-
-### chairs
-label: Chairs
-kind: person
-via:
-  - engaged: pre-2022
-
-### cs-lewis
-label: C. S. Lewis
-kind: writer
-via:
-  - engaged: pre-2022
 
 ### agatha-christie
 label: Agatha Christie
