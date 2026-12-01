@@ -4215,6 +4215,24 @@ body.is-graph-faux-fs { overflow: hidden; }
   cursor: pointer;
   white-space: nowrap;
 }
+/* Connections: a faint grey dotted line, no arrow (a connection has no
+   direction), never a category colour. Nothing else on the timeline is dotted,
+   so it can't be mistaken for an "aware" line. In the background (while
+   "Show lines" is on) it's exactly as faint as every other line; when either
+   end is selected it turns a clear grey. */
+.tl-conn {
+  fill: none;
+  stroke: var(--ink);   /* same ink as the background discovery lines */
+  stroke-width: 1.7;
+  stroke-dasharray: 0.1 3.4;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.timeline-view.show-all .tl-conn:not(.is-lit) { opacity: 0.09; }
+.timeline-view.show-all.has-focus .tl-conn:not(.is-lit) { opacity: 0.05; }
+.timeline-view .tl-conn.is-lit { opacity: 1; stroke: var(--muted); }
 /* "Show all lines": every link shows faintly behind everything. */
 .timeline-view.show-all .tl-link:not(.is-lit) { opacity: 0.09; }
 .timeline-view.show-all.has-focus .tl-link:not(.is-lit) { opacity: 0.05; }

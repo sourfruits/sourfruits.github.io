@@ -535,7 +535,7 @@ function renderTimeline() {
     return `<path class="tl-link${l.aware ? " is-aware" : ""}"${tree ? ' data-tree="1"' : ""} data-i="${gi}" data-d0="${d}" data-s="${escapeHTML(l.s)}" data-t="${escapeHTML(l.t)}" style="--tl-grad:url(#tlg-${gi})" d="${d}"/>`;
   }).join("");
   canvas.querySelector(".tl-lines defs").insertAdjacentHTML("beforeend", grads.join(""));
-  canvas.querySelector(".tl-lines").insertAdjacentHTML("beforeend", paths);
+  canvas.querySelector(".tl-lines").insertAdjacentHTML("beforeend", paths + tlConnPaths(data, pos));
   const top = canvas.querySelector(".tl-lines-top");
   canvas.querySelectorAll(".tl-lines .tl-link[data-tree]").forEach((el) => top.appendChild(el));
 
@@ -543,6 +543,7 @@ function renderTimeline() {
     data,
     entryEls: [...canvas.querySelectorAll(".tl-entry")],
     linkEls: [...canvas.querySelectorAll(".tl-link")],
+    connEls: [...canvas.querySelectorAll(".tl-conn")],
     yearSpans,
     linkPath,
     labelEnd,
@@ -553,9 +554,10 @@ function renderTimeline() {
   timelinePaint();
 }
 
-// Connections (the `connections` written on either item) draw no line on the
-// timeline. When an entry is hovered or selected, the entries it's connected
-// to simply light up along with its discovery partners.
+// Connections (the `connections` written on either item): a faint grey dotted
+// line between the two items' main (labelled) dots, no arrow (a connection has
+// no direction). When either end is hovered or selected, the line darkens a
+// little; the other item itself isn't highlighted (the line is the only mark).
 function tlConnPairs() {
   const seen = new Set(), pairs = [];
   rawData.nodes.forEach((n) => (n.connections || []).forEach((c) => {
@@ -569,6 +571,28 @@ function tlConnPairs() {
 }
 function tlConnectedIds(id) {
   return tlConnPairs().filter(([a, b]) => a === id || b === id).map(([a, b]) => (a === id ? b : a));
+}
+function tlConnPaths(data, pos) {
+  const main = (id) => {
+    const list = data.byId[id] || [];
+    return list.find((a) => !a.ghost) || list[0];
+  };
+  return tlConnPairs().map(([a, b]) => {
+    const ma = main(a), mb = main(b);
+    let p = ma && pos[ma.key], q = mb && pos[mb.key];
+    if (!p || !q) return "";
+    if (q.x < p.x) [p, q] = [q, p];   // draw left to right
+    const attrs = `class="tl-conn" data-a="${escapeHTML(a)}" data-b="${escapeHTML(b)}"`;
+    if (q.x - p.x < 40) {
+      // Same column (same month, different bands): bow out to the left, into
+      // the gap before the column, so it doesn't run through the names.
+      const lx = Math.min(p.x, q.x) - (12 + Math.min(40, Math.abs(q.y - p.y) * 0.08));
+      return `<path ${attrs} d="M${p.x},${p.y} C${lx},${p.y} ${lx},${q.y} ${q.x},${q.y}"/>`;
+    }
+    // Further apart: an arc bowing up over the entries, higher for longer spans.
+    const top = Math.min(p.y, q.y) - (18 + Math.min(80, (q.x - p.x) * 0.12));
+    return `<path ${attrs} d="M${p.x},${p.y} C${p.x},${top} ${q.x},${top} ${q.x},${q.y}"/>`;
+  }).join("");
 }
 // The selected entry's name goes bold and un-truncated, so its box gets wider
 // than when the lines were drawn. Redraw its outgoing lines from its new right
@@ -719,7 +743,7 @@ function timelinePaint() {
   const { up, down } = tlCache.data;
   // The entry plus what it came straight from and led straight to are lit;
   // everything else dims (the trail bar spells out the path further back).
-  const direct = id ? new Set([id, ...(up[id] || []), ...(down[id] || []), ...tlConnectedIds(id)]) : null;
+  const direct = id ? new Set([id, ...(up[id] || []), ...(down[id] || [])]) : null;
   // Dots that a drawn line of the selected entry leaves from / arrives at.
   const drawnOut = new Set(), drawnIn = new Set();
   if (id) tlCache.data.links.forEach((l) => {
@@ -736,6 +760,7 @@ function timelinePaint() {
   if (focusItem) view.style.setProperty("--tl-lit", `var(--tl-lane-${focusItem.lane})`);
   else view.style.removeProperty("--tl-lit");
   view.classList.toggle("show-all", tlState.showAll);
+  (tlCache.connEls || []).forEach((p) => p.classList.toggle("is-lit", !!id && (p.dataset.a === id || p.dataset.b === id)));
   view.classList.toggle("fade-engaged", tlState.fade.engaged);
   view.classList.toggle("fade-aware", tlState.fade.aware);
   tlCache.entryEls.forEach((el) => {
