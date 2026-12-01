@@ -82,12 +82,12 @@
           "source": "a-serious-man-2009",
           "awareDate": "2026-05",
           "note": "following the Coens"
-        },
+        }
+      ],
+      "connections": [
         {
-          "source": "gillian-welch",
-          "awareDate": "2026-11-26",
-          "thread": "Folk",
-          "note": "Heard Welch and Emmylou Harris sing the soundtrack on mom's radio"
+          "to": "gillian-welch",
+          "note": "2026-11-26 Heard Welch and Emmylou Harris sing the soundtrack on mom's radio"
         }
       ]
     },
