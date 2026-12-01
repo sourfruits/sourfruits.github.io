@@ -33,7 +33,7 @@
 # creator: Some Person            # optional — the Author/Director byline. If another
 #                                 # node has this exact label, the byline links to it.
 # via:                            # optional — how you came to it; each item on its own indented "- " line
-#   - source: some-node-id, aware: 2023-04, engaged: 2026-05, thread: 70s paranoia, note: the story, mechanism: platform-letterboxd
+#   - source: some-node-id, aware: 2023-04, engaged: 2026-05, thread: 70s paranoia, note: the story
 #   - aware: 2024                 # every field optional, but an entry can't be empty
 #                                 # dates are YYYY, YYYY-MM, or YYYY-MM-DD
 #                                 # engaged = watched (film) / STARTED reading (book)
@@ -436,7 +436,7 @@ label: Le Samouraï (1967)
 kind: film
 creator: Jean-Pierre Melville
 via:
-  - source: the-parallax-view-1974, engaged: 2026-04-09, thread: 70s paranoia, mechanism: letterboxd, note: this movie is soooooooooooooo cool and awesome and it inspired me to want to be a better man honestly
+  - source: the-parallax-view-1974, engaged: 2026-04-09, thread: 70s paranoia, note: this movie is soooooooooooooo cool and awesome and it inspired me to want to be a better man honestly
 
 ### after-hours-1985
 label: After Hours (1985)

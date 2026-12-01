@@ -340,9 +340,6 @@ function panToNode(node, animate, targetK) {
 
 // --- graph builders -------------------------------------------------------
 
-// Prettify an id/slug for display, dropping a leading {type} segment, e.g.
-// "platform-letterboxd" -> "Letterboxd". Used for the discovered_via mechanism
-// (a platform/method, not a node), and as a fallback label.
 // The node a work's `creator` names: the node whose label matches it exactly
 // (ignoring case and spaces at the ends), or null if the creator is just a name.
 function creatorNodeOf(node, nodes) {
@@ -351,6 +348,8 @@ function creatorNodeOf(node, nodes) {
   return nodes.find((n) => n.id !== node.id && String(n.label || "").trim().toLowerCase() === name) || null;
 }
 
+// Prettify an id/slug for display, dropping a leading {type} segment, e.g.
+// "platform-letterboxd" -> "Letterboxd". Used as a fallback label.
 function humanizeId(id) {
   const parts = String(id).split("-");
   const rest = parts.slice(1).length ? parts.slice(1) : parts;
@@ -368,7 +367,7 @@ function humanizeId(id) {
 function discoveredVia(node) {
   const dv = node.discovered_via;
   const arr = Array.isArray(dv) ? dv : (dv ? [dv] : []);
-  return arr.filter((d) => d && (d.source || d.note || d.awareDate || d.engagedDate || d.mechanism));
+  return arr.filter((d) => d && (d.source || d.note || d.awareDate || d.engagedDate));
 }
 
 // Format a discovery date at whatever precision it was given: "2024" (year),
@@ -606,25 +605,10 @@ function truncateLabel(s, fs, max) {
   return out.trimEnd() + "…";
 }
 
-// A person node = author / philosopher / director by kind, or anything named as
-// another node's `creator`. Used to abbreviate names.
-function isPersonNode(d) {
-  const kind = (d.kind || "").toLowerCase();
-  if (kind === "author" || kind === "philosopher" || kind === "director") return true;
-  return rawData.nodes.some((n) => { const c = creatorNodeOf(n, rawData.nodes); return c && c.id === d.id; });
-}
-
-// The label as drawn in the graph. For a person with a full first + last name,
-// shorten to "F. Lastname" (e.g. "Fyodor Dostoevsky" → "F. Dostoevsky") to cut
-// label length and collisions. The full name is untouched on hover / in the
-// detail card (those read d.label directly).
+// The label as drawn in the graph: always the full name (people's names are
+// never shortened to initials). Long labels still truncate with "…".
 function graphLabel(d) {
-  const full = String(d.label || "");
-  if (!isPersonNode(d)) return full;
-  const parts = full.trim().split(/\s+/);
-  if (parts.length < 2) return full;
-  const initial = parts[0].charAt(0).toUpperCase();
-  return `${initial}. ${parts[parts.length - 1]}`;
+  return String(d.label || "");
 }
 
 // The line color for an edge: its line type's color, or the neutral
@@ -844,8 +828,7 @@ function openDetail(node, event, skipCamera) {
   // The leading separator "·" is glued to the source with a non-breaking space, so
   // a wrapped date drops to the next line WITHOUT the dot ever starting the line;
   // the date itself is one nowrap unit (see CSS). Empty when the entry carries no
-  // date / no thread. NOTE: `mechanism` (e.g. "letterboxd") is kept in the data but
-  // NOT displayed anywhere right now — it used to render as "· found on X".
+  // date / no thread.
   const dvDate = (d) => {
     const parts = [];
     if (d.awareDate) parts.push(`Aware ${escapeHTML(formatDiscoveryDate(d.awareDate))}`);

@@ -4,8 +4,8 @@
 // precursors.txt is the hand-edited source; this script compiles it into
 // data/precursors.json in the EXACT shape the site already reads (see
 // js/precursors.js) — connections as { to, note } and discovered_via (from the
-// "via:" block) as { source?, awareDate?, engagedDate?, thread?, note?,
-// mechanism? }. Same relationship as
+// "via:" block) as { source?, awareDate?, engagedDate?, thread?, note? }.
+// Same relationship as
 // data/posts/*.md → data/posts.json (see build-posts.mjs).
 //
 // Text format (see the commented template at the top of precursors.txt):
@@ -21,7 +21,7 @@
 //   kind: film                  required (free string)
 //   creator: Some Person        optional; links to the node with this label, if any
 //   via:                        optional; how you came to it. Each item on its
-//     - source: some-id, aware: 2023-04, engaged: 2026-05, thread: x, note: y, mechanism: z
+//     - source: some-id, aware: 2023-04, engaged: 2026-05, thread: x, note: y
 //                               own indented "- " line. Write it before connections.
 //   connections:                optional; each item on its own indented "- " line
 //     - to: other-id, note: how the two connect      (the note is required)
@@ -53,7 +53,7 @@ const ID_RE = /^[A-Za-z0-9._-]+$/;
 const DATE_RE = /^\d{4}(?:-\d{2}){0,2}$/;
 
 const CONN_KEYS = ["to", "note"];
-const DISC_KEYS = ["source", "aware", "engaged", "thread", "note", "mechanism"];
+const DISC_KEYS = ["source", "aware", "engaged", "thread", "note"];
 
 // Strip surrounding double-quotes from a value; leave a bare value as-is (only
 // trimmed). A "..."-wrapped value can safely contain commas. Only double-quotes
@@ -244,7 +244,6 @@ function build(records) {
       if (d.engaged) entry.engagedDate = d.engaged;
       if (d.thread) entry.thread = d.thread;
       if (d.note) entry.note = d.note;
-      if (d.mechanism) entry.mechanism = d.mechanism;
       dvs.push(entry);
     }
     if (dvs.length) node.discovered_via = dvs;

@@ -471,7 +471,7 @@ label: The Trial                 # required — display name on the graph
 kind: book                       # required — free string: film, book, person, platform, class, album…
 creator: Franz Kafka             # optional — the Author/Director line; links to the item with this exact name, if there is one
 via:                             # optional — how you came to it; one "- " item per line
-  - source: philosophy-abroad, aware: 2024, engaged: 2026-03, thread: existential fiction, note: Read for class, mechanism: platform-letterboxd
+  - source: philosophy-abroad, aware: 2024, engaged: 2026-03, thread: existential fiction, note: Read for class
   - engaged: 2026-05             # every field optional, but an entry can't be empty
 connections:                     # optional — always after via:; one "- " item per line
   - to: after-hours, note: how the two connect    # the note is required
@@ -534,9 +534,6 @@ The fields below describe both the `.txt` keys and the JSON they compile to
     one increment toward size — no matter how many dates it carries; a two-date
     entry is never split into two. The timeline scrubber uses `engagedDate` if
     present, else `awareDate`, so it reads as a first-engagement history.
-  - `mechanism` — optional. The platform/means you actually found it through
-    (e.g. `letterboxd`). Renders as "· found on X" in the detail card (the id is
-    humanized, so `letterboxd` → "found on Letterboxd").
   - `thread` — optional. The through-line you were pulling **when you found this
     thing** (`"70s paranoia"`, `"Alain Delon"`). Tag an entry with it only if you
     discovered that thing *while following* the thread — the origin that *started*
