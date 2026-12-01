@@ -88,6 +88,13 @@ People and places: person, school, class, platform | #8a63ad
 Books and writers: book, writer, philosopher | #3f9471
 Films and directors: film, director | #4676b3
 
+### empyrean-isles
+label: Empyrean Isles
+kind: album
+creator: Herbie Hancock
+via:
+  - source: herbie-hancock, engaged: 2026-11-30, note: I am the Cantaloupe Man
+
 ### kiss-me-deadly-1955
 label: Kiss Me Deadly (1955)
 kind: film
@@ -129,6 +136,12 @@ label: Joni Mitchell
 kind: musician
 via:
   - source: lucinda-williams, engaged: 2026-02-26, note: "Miles of Aisles (Live), later in After Hours)", thread: folk
+
+### herbie-hancock
+label: Herbie Hancock
+kind: musician
+via:
+  - source: joni-mitchell, engaged: 2026-02-26, note: The Joni Letters
 
 ### fear-and-loathing-in-las-vegas-1998
 label: Fear and Loathing in Las Vegas (1998)

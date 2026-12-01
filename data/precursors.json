@@ -28,6 +28,19 @@
   },
   "nodes": [
     {
+      "id": "empyrean-isles",
+      "label": "Empyrean Isles",
+      "kind": "album",
+      "creator": "Herbie Hancock",
+      "discovered_via": [
+        {
+          "source": "herbie-hancock",
+          "engagedDate": "2026-11-30",
+          "note": "I am the Cantaloupe Man"
+        }
+      ]
+    },
+    {
       "id": "kiss-me-deadly-1955",
       "label": "Kiss Me Deadly (1955)",
       "kind": "film",
@@ -114,6 +127,18 @@
           "engagedDate": "2026-02-26",
           "thread": "folk",
           "note": "Miles of Aisles (Live), later in After Hours)"
+        }
+      ]
+    },
+    {
+      "id": "herbie-hancock",
+      "label": "Herbie Hancock",
+      "kind": "musician",
+      "discovered_via": [
+        {
+          "source": "joni-mitchell",
+          "engagedDate": "2026-02-26",
+          "note": "The Joni Letters"
         }
       ]
     },
