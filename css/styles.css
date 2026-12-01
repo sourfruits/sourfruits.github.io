@@ -4151,6 +4151,8 @@ body.is-graph-faux-fs { overflow: hidden; }
 .tl-entry.is-current .tl-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--lane); }
 .tl-entry.is-flash { background: rgb(from var(--accent) r g b / 0.22); }
 .timeline-view.has-focus .tl-entry:not(.is-lit) { opacity: 0.4; }
+/* Items connected to the focused one stay at full strength, with no tint. */
+.timeline-view.has-focus .tl-entry.is-conn:not(.is-lit) { opacity: 1; }
 /* Direct connections of the hovered/open entry: a light tint and a slightly
    heavier label, so they stand out without the rest having to disappear. */
 .timeline-view.has-focus .tl-entry.is-lit:not(.is-current) { background: rgb(from var(--ink) r g b / 0.05); }

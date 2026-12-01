@@ -557,7 +557,7 @@ function renderTimeline() {
 // Connections (the `connections` written on either item): a faint grey dotted
 // line between the two items' main (labelled) dots, no arrow (a connection has
 // no direction). When either end is hovered or selected, the line darkens a
-// little; the other item itself isn't highlighted (the line is the only mark).
+// little and the other item stays unfaded (no tint, unlike discovery partners).
 function tlConnPairs() {
   const seen = new Set(), pairs = [];
   rawData.nodes.forEach((n) => (n.connections || []).forEach((c) => {
@@ -763,10 +763,13 @@ function timelinePaint() {
   (tlCache.connEls || []).forEach((p) => p.classList.toggle("is-lit", !!id && (p.dataset.a === id || p.dataset.b === id)));
   view.classList.toggle("fade-engaged", tlState.fade.engaged);
   view.classList.toggle("fade-aware", tlState.fade.aware);
+  // Items connected to the focused one stay unfaded (but get no tint).
+  const connected = new Set(id ? tlConnectedIds(id) : []);
   tlCache.entryEls.forEach((el) => {
     const nid = el.dataset.nodeId;
     el.classList.toggle("is-lit", !!direct && direct.has(nid));
     el.classList.toggle("is-current", nid === id);
+    el.classList.toggle("is-conn", connected.has(nid));
     // Arrows sit only where a line is actually drawn, dot by dot: "→" after
     // a dot a line leaves from, "→" before a dot a line arrives at. (A
     // "heard of again" link has no line, so it gets no arrow either.)
