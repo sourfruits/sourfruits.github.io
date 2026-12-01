@@ -230,6 +230,8 @@ kind: film
 creator: Louis Malle
 via:
   - source: dyer-but-beautiful, engaged: 2026-10-26, note: "Miles Davis score"
+connections:
+  - to: the-trial-1962, note: "Jeanne Moreau my nonchalant goat"
 
 ### between-worlds-2026
 label: Edward Said: Between Worlds (2026)
