@@ -915,10 +915,11 @@
         {
           "source": "blow-out-1981",
           "awareDate": "2026-03"
-        },
+        }
+      ],
+      "connections": [
         {
-          "source": "herbie-hancock",
-          "awareDate": "2026-11-30",
+          "to": "herbie-hancock",
           "note": "Herbie scored this, wow!"
         }
       ]
