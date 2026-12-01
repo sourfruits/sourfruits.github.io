@@ -30,79 +30,6 @@
   },
   "nodes": [
     {
-      "id": "m-train",
-      "label": "M Train",
-      "kind": "book",
-      "creator": "Patti Smith",
-      "discovered_via": [
-        {
-          "source": "philosophy-abroad",
-          "awareDate": "2026-03"
-        }
-      ]
-    },
-    {
-      "id": "never-let-me-go",
-      "label": "Never Let Me Go",
-      "kind": "book",
-      "creator": "Kazuo Ishiguro",
-      "discovered_via": [
-        {
-          "source": "jono",
-          "engagedDate": "2023"
-        }
-      ]
-    },
-    {
-      "id": "agatha-christie",
-      "label": "Agatha Christie",
-      "kind": "writer",
-      "discovered_via": [
-        {
-          "source": "detectives-in-togas",
-          "engagedDate": "pre-2022",
-          "thread": "Murder mystery"
-        }
-      ]
-    },
-    {
-      "id": "detectives-in-togas",
-      "label": "Detectives in Togas",
-      "kind": "book",
-      "creator": "Henry Winterfeld",
-      "discovered_via": [
-        {
-          "engagedDate": "pre-2022",
-          "note": "sparked interest in mystery novels"
-        }
-      ]
-    },
-    {
-      "id": "the-mysterious-benedict-society",
-      "label": "The Mysterious Benedict Society",
-      "kind": "book",
-      "creator": "Trenton Lee Stewart",
-      "discovered_via": [
-        {
-          "engagedDate": "pre-2022",
-          "note": "inspired love for spies and espionage"
-        }
-      ]
-    },
-    {
-      "id": "the-murder-of-roger-ackroyd",
-      "label": "The Murder of Roger Ackroyd",
-      "kind": "book",
-      "creator": "Agatha Christie",
-      "discovered_via": [
-        {
-          "source": "agatha-christie",
-          "engagedDate": "2025-10",
-          "thread": "Murder mystery"
-        }
-      ]
-    },
-    {
       "id": "empyrean-isles",
       "label": "Empyrean Isles",
       "kind": "album",
@@ -142,38 +69,6 @@
           "source": "joni-mitchell",
           "engagedDate": "2026-11-28",
           "note": "Covered Will You Still Love Me and Midnight Cowboy"
-        }
-      ]
-    },
-    {
-      "id": "innocence-of-father-brown",
-      "label": "The Innocence of Father Brown",
-      "kind": "book",
-      "creator": "G. K. Chesterton",
-      "discovered_via": [
-        {
-          "source": "columbo-murder-by-the-book-1971",
-          "awareDate": "2026-04",
-          "engagedDate": "2026-11-10",
-          "thread": "Murder mystery",
-          "note": "looking for murder mysteries, found upon the og archetype"
-        }
-      ]
-    },
-    {
-      "id": "orthodoxy",
-      "label": "Orthodoxy",
-      "kind": "book",
-      "creator": "G. K. Chesterton",
-      "discovered_via": [
-        {
-          "source": "mere-christianity",
-          "awareDate": "2026-04-17",
-          "thread": "Faith"
-        },
-        {
-          "source": "innocence-of-father-brown",
-          "note": "parables of paradox"
         }
       ]
     },
@@ -218,6 +113,16 @@
           "engagedDate": "2025-06-29",
           "thread": "Folk",
           "note": "Kaisa from SLS, introduction to folk"
+        }
+      ]
+    },
+    {
+      "id": "fall-2026",
+      "label": "Fall 2026",
+      "kind": "period",
+      "discovered_via": [
+        {
+          "engagedDate": "2026-10"
         }
       ]
     },
@@ -377,16 +282,6 @@
           "engagedDate": "2026-11-03",
           "thread": "Time and loss",
           "note": "rediscovered Spring and Fall"
-        }
-      ]
-    },
-    {
-      "id": "fall-2026",
-      "label": "Fall 2026",
-      "kind": "period",
-      "discovered_via": [
-        {
-          "engagedDate": "2026-10"
         }
       ]
     },
@@ -842,6 +737,18 @@
       ]
     },
     {
+      "id": "m-train",
+      "label": "M Train",
+      "kind": "book",
+      "creator": "Patti Smith",
+      "discovered_via": [
+        {
+          "source": "philosophy-abroad",
+          "awareDate": "2026-03"
+        }
+      ]
+    },
+    {
       "id": "after-hours-1985",
       "label": "After Hours (1985)",
       "kind": "film",
@@ -1038,29 +945,6 @@
       ]
     },
     {
-      "id": "mere-christianity",
-      "label": "Mere Christianity",
-      "kind": "book",
-      "creator": "C. S. Lewis",
-      "discovered_via": [
-        {
-          "source": "cs-lewis",
-          "engagedDate": "2024-10-28"
-        }
-      ]
-    },
-    {
-      "id": "monk-2002",
-      "label": "Monk (2002)",
-      "kind": "tv",
-      "discovered_via": [
-        {
-          "source": "chairs",
-          "engagedDate": "2024-04"
-        }
-      ]
-    },
-    {
       "id": "college",
       "label": "College",
       "kind": "school",
@@ -1145,26 +1029,6 @@
         {
           "engagedDate": "2022-06",
           "note": "RMP glory days"
-        }
-      ]
-    },
-    {
-      "id": "chairs",
-      "label": "Chairs",
-      "kind": "person",
-      "discovered_via": [
-        {
-          "engagedDate": "pre-2022"
-        }
-      ]
-    },
-    {
-      "id": "cs-lewis",
-      "label": "C. S. Lewis",
-      "kind": "writer",
-      "discovered_via": [
-        {
-          "engagedDate": "pre-2022"
         }
       ]
     },
