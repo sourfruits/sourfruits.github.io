@@ -49,8 +49,9 @@ const OUT_FILE = join(ROOT, "data", "precursors.json");
 // spaces. (Referential integrity ISN'T enforced: the site tolerates a dangling
 // connection target or unknown discovery source, so a work-in-progress id is OK.)
 const ID_RE = /^[A-Za-z0-9._-]+$/;
-// A date at any precision: YYYY, YYYY-MM, or YYYY-MM-DD.
-const DATE_RE = /^\d{4}(?:-\d{2}){0,2}$/;
+// A date at any precision: YYYY, YYYY-MM, or YYYY-MM-DD — or "pre-2022" for
+// things from before you started logging (shown in the Pre-2022 column).
+const DATE_RE = /^(?:\d{4}(?:-\d{2}){0,2}|pre-2022)$/;
 
 const CONN_KEYS = ["to", "note"];
 const DISC_KEYS = ["source", "aware", "engaged", "thread", "note"];
@@ -235,7 +236,7 @@ function build(records) {
       }
       for (const dk of ["aware", "engaged"]) {
         if (d[dk] && !DATE_RE.test(d[dk])) {
-          throw new Error(`${dctx}: invalid ${dk} date "${d[dk]}" (use YYYY, YYYY-MM, or YYYY-MM-DD)`);
+          throw new Error(`${dctx}: invalid ${dk} date "${d[dk]}" (use YYYY, YYYY-MM, YYYY-MM-DD, or pre-2022)`);
         }
       }
       const entry = {};

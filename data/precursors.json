@@ -17,6 +17,7 @@
     ],
     "Films and directors": [
       "film",
+      "tv",
       "director"
     ]
   },
@@ -27,6 +28,171 @@
     "Films and directors": "#4676b3"
   },
   "nodes": [
+    {
+      "id": "innocence-of-father-brown",
+      "label": "The Innocence of Father Brown",
+      "kind": "book",
+      "creator": "G. K. Chesterton",
+      "discovered_via": [
+        {
+          "source": "columbo-murder-by-the-book-1971",
+          "awareDate": "2026-04",
+          "engagedDate": "2026-11-10",
+          "thread": "Murder mystery",
+          "note": "looking for murder mysteries, found upon the og archetype"
+        }
+      ]
+    },
+    {
+      "id": "orthodoxy",
+      "label": "Orthodoxy",
+      "kind": "book",
+      "creator": "G. K. Chesterton",
+      "discovered_via": [
+        {
+          "source": "mere-christianity",
+          "awareDate": "2026-04-17",
+          "thread": "Faith"
+        },
+        {
+          "source": "innocence-of-father-brown",
+          "note": "parables of paradox"
+        }
+      ]
+    },
+    {
+      "id": "gilead",
+      "label": "Gilead",
+      "kind": "book",
+      "creator": "Marilynne Robinson",
+      "discovered_via": [
+        {
+          "source": "never-let-me-go",
+          "awareDate": "2026-03-16",
+          "thread": "Interior fiction"
+        },
+        {
+          "source": "mere-christianity",
+          "awareDate": "2026-03-16"
+        }
+      ]
+    },
+    {
+      "id": "m-train",
+      "label": "M Train",
+      "kind": "book",
+      "creator": "Patti Smith",
+      "discovered_via": [
+        {
+          "source": "philosophy-abroad",
+          "awareDate": "2026-03"
+        }
+      ]
+    },
+    {
+      "id": "never-let-me-go",
+      "label": "Never Let Me Go",
+      "kind": "book",
+      "creator": "Kazuo Ishiguro",
+      "discovered_via": [
+        {
+          "source": "jono",
+          "engagedDate": "2023"
+        }
+      ]
+    },
+    {
+      "id": "mere-christianity",
+      "label": "Mere Christianity",
+      "kind": "book",
+      "creator": "C. S. Lewis",
+      "discovered_via": [
+        {
+          "source": "cs-lewis",
+          "engagedDate": "2024-10-28"
+        }
+      ]
+    },
+    {
+      "id": "monk-2002",
+      "label": "Monk (2002)",
+      "kind": "tv",
+      "discovered_via": [
+        {
+          "source": "chairs",
+          "engagedDate": "2024-04"
+        }
+      ]
+    },
+    {
+      "id": "chairs",
+      "label": "Chairs",
+      "kind": "person",
+      "discovered_via": [
+        {
+          "engagedDate": "pre-2022"
+        }
+      ]
+    },
+    {
+      "id": "cs-lewis",
+      "label": "C. S. Lewis",
+      "kind": "writer",
+      "discovered_via": [
+        {
+          "engagedDate": "pre-2022"
+        }
+      ]
+    },
+    {
+      "id": "agatha-christie",
+      "label": "Agatha Christie",
+      "kind": "writer",
+      "discovered_via": [
+        {
+          "source": "detectives-in-togas",
+          "engagedDate": "pre-2022",
+          "thread": "Murder mystery"
+        }
+      ]
+    },
+    {
+      "id": "detectives-in-togas",
+      "label": "Detectives in Togas",
+      "kind": "book",
+      "creator": "Henry Winterfeld",
+      "discovered_via": [
+        {
+          "engagedDate": "pre-2022",
+          "note": "sparked interest in mystery novels"
+        }
+      ]
+    },
+    {
+      "id": "the-mysterious-benedict-society",
+      "label": "The Mysterious Benedict Society",
+      "kind": "book",
+      "creator": "Trenton Lee Stewart",
+      "discovered_via": [
+        {
+          "engagedDate": "pre-2022",
+          "note": "inspired love for spies and espionage"
+        }
+      ]
+    },
+    {
+      "id": "the-murder-of-roger-ackroyd",
+      "label": "The Murder of Roger Ackroyd",
+      "kind": "book",
+      "creator": "Agatha Christie",
+      "discovered_via": [
+        {
+          "source": "agatha-christie",
+          "engagedDate": "2025-10",
+          "thread": "Murder mystery"
+        }
+      ]
+    },
     {
       "id": "empyrean-isles",
       "label": "Empyrean Isles",
@@ -54,7 +220,7 @@
       "connections": [
         {
           "to": "christina-rossetti",
-          "note": "Rossetti's poem 'Remember' is featured prominently in the plot"
+          "note": "'Remember' is featured prominently in the plot"
         }
       ]
     },
@@ -207,18 +373,6 @@
           "engagedDate": "2026-11-23",
           "thread": "70s paranoia",
           "note": "Wes recommendation"
-        }
-      ]
-    },
-    {
-      "id": "walt-whitman",
-      "label": "Walt Whitman",
-      "kind": "writer",
-      "discovered_via": [
-        {
-          "source": "jono",
-          "engagedDate": "2026-11-18",
-          "thread": "Poetry"
         }
       ]
     },
@@ -715,6 +869,19 @@
           "engagedDate": "2026-04-09",
           "thread": "70s paranoia",
           "note": "this movie is soooooooooooooo cool and awesome and it inspired me to want to be a better man honestly"
+        }
+      ]
+    },
+    {
+      "id": "columbo-murder-by-the-book-1971",
+      "label": "Columbo: Murder by the Book (1971)",
+      "kind": "film",
+      "creator": "Steven Spielberg",
+      "discovered_via": [
+        {
+          "source": "monk-2002",
+          "engagedDate": "2026-04-03",
+          "note": "Unsure connection"
         }
       ]
     },

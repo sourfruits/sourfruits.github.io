@@ -2138,15 +2138,11 @@ a.post-tag:focus-visible { color: var(--ink); }
   right: 12px;
   transform: translateY(-50%);
 }
-/* Threads dropdown as a boxed control, matching the clock/tuning icon buttons. */
-.graph-toolbar .tag-dropdown-toggle {
-  padding: 6px 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-}
-.graph-toolbar .tag-dropdown-toggle:hover,
-.graph-toolbar .tag-dropdown-toggle[aria-expanded="true"] { border-color: var(--muted); }
+/* Toolbar dropdowns (Threads, the List view's category/sort) and the
+   "Unlinked nodes" toggle are plain text like the homepage's "Tags ⌄": muted,
+   no box, darkening to ink on hover / when open / when on. */
+.graph-toolbar .tag-dropdown-toggle { padding: 6px 2px; }
+.graph-toolbar .tag-dropdown-toggle[aria-expanded="true"] { color: var(--ink); }
 
 /* Scrubber: a floating bar spanning the full graph width, pinned to the top of
    the canvas and inset on the right only enough to clear the docked card. */
@@ -2708,29 +2704,47 @@ a.post-tag:focus-visible { color: var(--ink); }
   box-shadow: none;
 }
 
-/* Live tuning panel (troubleshooting) — positioned into the right margin beside
-   the graph, so it never shrinks the graph. Shown only when toggled. */
+/* Live tuning panel (troubleshooting) — docked in the card's place on the right
+   of the graph, over the card, scrolling on its own. Shown only when toggled. */
 .tuning-panel {
-  margin-top: 12px;   /* a bar below the graph */
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 7;   /* over the card (6) */
+  width: var(--graph-panel-w);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  gap: 14px;
+  padding: 16px 18px;
   background: var(--surface);
+  border-left: 1px solid var(--line);
   font-size: var(--text-small);
+  overflow-y: auto;
 }
 .tuning-panel[hidden] { display: none; }
-/* Overall / Hub / Leaf as equal-width columns across the bottom bar. */
+.tuning-top { display: flex; align-items: center; justify-content: space-between; }
+.tuning-title {
+  color: var(--muted);
+  font-size: var(--text-tiny);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+.tuning-close { position: static; }
+.tuning-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+/* Overall / Hub / Leaf stacked in one column (the panel is narrow). */
 .tuning-sections {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
+  flex-direction: column;
+  gap: 18px;
 }
 .tuning-section {
-  flex: 1 1 200px;
-  min-width: 180px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2909,7 +2923,7 @@ body.is-graph-faux-fs { overflow: hidden; }
    its space back to the graph and toolbar) until a node is selected. JS toggles
    .has-detail on .graph-area in openDetail/closeDetail. */
 @media (max-width: 560px) {
-  .graph-area:not(.has-detail) { --graph-panel-w: 0px; }
+  .graph-area:not(.has-detail):not(.has-tuning) { --graph-panel-w: 0px; }
   .graph-area:not(.has-detail) .node-detail { display: none; }
   .graph-area:not(.has-detail) .graph-toolbar::after { display: none; }
 }
@@ -3965,6 +3979,12 @@ body.is-graph-faux-fs { overflow: hidden; }
 .tl-canvas { position: relative; flex: none; }
 .tl-lines { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; }
 .tl-lines-top { z-index: 7; }   /* tree elbows: above entries, even a selected one */
+/* Stacking while an entry is focused: background lines (1) < faded entries (2)
+   < lit lines (3) < highlighted entries (4). So a lit line runs OVER faded
+   entries, and shows faintly through the see-through highlighted ones. */
+.tl-lines-lit { z-index: 3; }
+.timeline-view.has-focus .tl-entry.is-lit,
+.timeline-view.has-focus .tl-entry.is-conn { z-index: 4; }
 .tl-col { position: absolute; top: 0; pointer-events: none; }
 .tl-col { border-left: 1px solid rgb(from var(--ink) r g b / 0.06); }   /* month dividers: hairline */
 /* A new year: a firmer line, running up through the heading too. */
@@ -4116,7 +4136,9 @@ body.is-graph-faux-fs { overflow: hidden; }
   padding: 0 6px;
   border: none;
   border-radius: 4px;
-  background: none;
+  /* Solid, in the band's own colour (--tl-bg), so a line passing behind an
+     entry is hidden by the whole box, not just around the letters. */
+  background: var(--tl-bg);
   font-family: var(--font-sans);
   font-size: var(--text-tiny);
   color: var(--ink);
@@ -4125,7 +4147,7 @@ body.is-graph-faux-fs { overflow: hidden; }
   z-index: 2;
   transition: opacity 0.15s ease;
 }
-.tl-entry:hover { background: rgb(from var(--ink) r g b / 0.06); }
+.tl-entry:hover { background: color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--tl-bg)) 65%, transparent); }
 /* Hovered or selected: show the whole name, spilling over the next column on
    a solid background instead of being cut off with "…". Nothing moves. */
 .tl-entry:hover, .tl-entry.is-current { max-width: none !important; z-index: 6; }
@@ -4150,12 +4172,17 @@ body.is-graph-faux-fs { overflow: hidden; }
 .tl-entry.is-current .tl-label { font-weight: 700; }
 .tl-entry.is-current .tl-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--lane); }
 .tl-entry.is-flash { background: rgb(from var(--accent) r g b / 0.22); }
-.timeline-view.has-focus .tl-entry:not(.is-lit) { opacity: 0.4; }
+/* Fading an entry fades its dot and name only — the box stays solid, so lines
+   behind a faded entry stay hidden too. */
+.tl-entry > * { transition: opacity 0.15s ease; }
+.timeline-view.has-focus .tl-entry:not(.is-lit) > * { opacity: 0.4; }
 /* Items connected to the focused one stay at full strength, with no tint. */
-.timeline-view.has-focus .tl-entry.is-conn:not(.is-lit) { opacity: 1; }
+.timeline-view.has-focus .tl-entry.is-conn:not(.is-lit) > * { opacity: 1; }
 /* Direct connections of the hovered/open entry: a light tint and a slightly
    heavier label, so they stand out without the rest having to disappear. */
-.timeline-view.has-focus .tl-entry.is-lit:not(.is-current) { background: rgb(from var(--ink) r g b / 0.05); }
+/* Semi-see-through, so a line passing behind a highlighted entry still shows,
+   just fainter (plain entries hide lines completely). */
+.timeline-view.has-focus .tl-entry.is-lit:not(.is-current) { background: color-mix(in srgb, color-mix(in srgb, var(--ink) 5%, var(--tl-bg)) 65%, transparent); }
 .tl-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-dot {
   flex: none;
@@ -4254,8 +4281,8 @@ body.is-graph-faux-fs { overflow: hidden; }
 }
 .tl-key-btn:hover { border-color: var(--line); }
 .tl-key-btn[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
-.timeline-view.fade-aware .tl-entry.is-aware-pos:not(.is-lit) { opacity: 0.18; }
-.timeline-view.fade-engaged .tl-entry:not(.is-aware-pos):not(.is-lit) { opacity: 0.18; }
+.timeline-view.fade-aware .tl-entry.is-aware-pos:not(.is-lit) > * { opacity: 0.18; }
+.timeline-view.fade-engaged .tl-entry:not(.is-aware-pos):not(.is-lit) > * { opacity: 0.18; }
 
 .tl-key-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .tl-key-dot.is-hollow { background: none; box-shadow: inset 0 0 0 1.6px var(--muted); }

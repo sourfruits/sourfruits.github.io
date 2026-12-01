@@ -375,6 +375,10 @@ function discoveredVia(node) {
 // composes the aware/engaged labels around this (see dvDate in openDetail).
 function formatDiscoveryDate(s) {
   if (!s) return "";
+  // "pre-2022" = before you started logging. It has no position in time, so
+  // the timeline and list treat it like an undated entry (the "Pre-2022"
+  // column / heading); the card just names it.
+  if (String(s).toLowerCase() === "pre-2022") return "Pre-2022";
   const parts = String(s).split("-");
   if (parts.length === 1) return parts[0];
   if (parts.length === 2) {
@@ -469,8 +473,33 @@ function buildDiscovery(data) {
     node.growth = g;
   });
 
-  return { nodes: [...included.values()], links };
+  // Small islands (a group of GRAPH_HIDE_ISLANDS_UP_TO items or fewer, not
+  // linked to anything else) are left off the graph so it stays one readable
+  // web. They still appear in the Timeline, the List and on cards.
+  const adj = new Map([...included.keys()].map((id) => [id, []]));
+  links.forEach((l) => { adj.get(l.source).push(l.target); adj.get(l.target).push(l.source); });
+  const hidden = new Set(), seen = new Set();
+  included.forEach((_, start) => {
+    if (seen.has(start)) return;
+    const group = [start], stack = [start];
+    seen.add(start);
+    while (stack.length) {
+      adj.get(stack.pop()).forEach((next) => {
+        if (!seen.has(next)) { seen.add(next); group.push(next); stack.push(next); }
+      });
+    }
+    if (!showIslands && group.length <= GRAPH_HIDE_ISLANDS_UP_TO) group.forEach((id) => hidden.add(id));
+  });
+
+  return {
+    nodes: [...included.values()].filter((n) => !hidden.has(n.id)),
+    links: links.filter((l) => !hidden.has(l.source)),
+  };
 }
+const GRAPH_HIDE_ISLANDS_UP_TO = 3;
+// The "Unlinked nodes" checkbox at the top of the Tuning panel puts them back
+// (see initTuningPanel).
+let showIslands = false;
 
 // --- rendering ------------------------------------------------------------
 
@@ -796,7 +825,11 @@ function byOnwardDesc(a, b) {
   return onwardOf(b) - onwardOf(a);
 }
 function cardConnections(node) {
-  const rows = (node.discoveryOut || [])
+  // discoveryOut is computed for items on the graph; an item left off it (a
+  // small unlinked group) gets the same list straight from the data.
+  const out = node.discoveryOut || rawData.nodes.flatMap((n) =>
+    discoveredVia(n).filter((d) => d.source === node.id).map((d) => ({ to: n.id, thread: d.thread || "" })));
+  const rows = out
     .map((d) => ({ other: nodeById[d.to], rel: "discovery", thread: d.thread || "", dir: "out" }))
     .filter((r) => r.other)
     .sort(byOnwardDesc);
@@ -885,7 +918,10 @@ function openDetail(node, event, skipCamera) {
       let li = `<li>`;
       if (d.source) {
         const heardOnly = d.awareDate && !d.engagedDate;
-        li += `<div class="detail-dv-name">${label(heardOnly ? "Aware via" : "Discovered via")}${dvLabel(d)}</div>`;
+        // No date at all = pending: it pointed you toward this, but you haven't
+        // got to it yet.
+        const pending = !d.awareDate && !d.engagedDate;
+        li += `<div class="detail-dv-name">${label(pending ? "Up next via" : heardOnly ? "Aware via" : "Discovered via")}${dvLabel(d)}</div>`;
         const when = heardOnly ? dates.replace(/(^|>)Aware /, "$1") : dates;   // the label already says "Aware"
         // Date and thread share one small line ("Nov 12, 2026 · Thread: Poetry").
         // The thread is a nowrap unit with its "·" glued to the date, so if the
@@ -960,9 +996,11 @@ function openDetail(node, event, skipCamera) {
 
   // Fixed footer under the scrolling body: "See in  Timeline  Graph  List",
   // jumping to this item in another view. CSS hides the view you're already in.
+  // No "Graph" link for an item left off the graph (a small island).
+  const onGraph = !simulation || simulation.nodes().some((n) => n.id === node.id);
   const foot = `<div class="detail-foot"><span class="detail-foot-label">See in</span>` +
     `<button type="button" class="detail-goto" data-goto="timeline">Timeline</button>` +
-    `<button type="button" class="detail-goto" data-goto="graph">Graph</button>` +
+    (onGraph ? `<button type="button" class="detail-goto" data-goto="graph">Graph</button>` : "") +
     `<button type="button" class="detail-goto" data-goto="list">List</button>` +
     `</div>`;
   detail.innerHTML = head + `<div class="detail-body">${body}</div>` + foot;
@@ -1599,11 +1637,17 @@ function collectThreads() {
   (rawData && rawData.nodes ? rawData.nodes : []).forEach((n) => {
     discoveredVia(n).forEach((d) => { if (d.thread) threads.set(threadKey(d.thread), threadName(d.thread)); });
   });
+  // Count only what's on the graph right now: with "Unlinked nodes" off, items
+  // left off the graph don't count, and a thread with nothing visible is left
+  // out of the menu altogether.
+  const visible = new Set(buildDiscovery(rawData).nodes.map((n) => n.id));
   return [...threads.values()]
     .map((thread) => {
       const { members, origins } = threadSets(thread);
-      return { thread, count: new Set([...members, ...origins]).size };
+      const count = [...new Set([...members, ...origins])].filter((id) => visible.has(id)).length;
+      return { thread, count };
     })
+    .filter((t) => t.count > 0)
     .sort((a, b) => b.count - a.count || a.thread.localeCompare(b.thread, undefined, { sensitivity: "base" }));
 }
 
@@ -2077,7 +2121,8 @@ function firstDateString(node) {
 }
 
 // Heading for the diary-style "By date" list: "October 2026" for a month
-// date, just "2024" for a year-only date, "Undated" when there's none.
+// date, just "2024" for a year-only date, "Pre-2022" when there's none
+// (undated items and "pre-2022" dates both mean before you started logging).
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A date without its year, for rows under a month heading: "Apr 15" for a
 // day date, "Apr" for month-only, "" for year-only or none.
@@ -2088,9 +2133,9 @@ function shortDate(dateStr) {
   return m[3] ? `${mon} ${parseInt(m[3], 10)}` : mon;
 }
 function monthHeading(dateStr) {
-  if (!dateStr) return "Undated";
+  if (!dateStr) return "Pre-2022";
   const m = /^(\d{4})(?:-(\d{2}))?/.exec(dateStr);
-  if (!m) return "Undated";
+  if (!m) return "Pre-2022";
   return m[2] ? `${MONTH_NAMES[parseInt(m[2], 10) - 1]} ${m[1]}` : m[1];
 }
 
@@ -2192,11 +2237,11 @@ function renderList() {
   }
   // "By date" reads like a diary: a small month heading over each group
   // instead of repeating the date on every row; undated items go last.
-  // Year headings, with month subheadings under them ("Undated" sits at the
+  // Year headings, with month subheadings under them ("Pre-2022" sits at the
   // year level). A year-only date goes at the end of its year, no month line.
   // Year headings are buttons that fold their year away (open by default);
   // a folded year shows its item count.
-  const yearOf = (n) => { const m = /^(\d{4})/.exec(firstDateString(n) || ""); return m ? m[1] : "Undated"; };
+  const yearOf = (n) => { const m = /^(\d{4})/.exec(firstDateString(n) || ""); return m ? m[1] : "Pre-2022"; };
   // A to Z gets the same collapsible headings, one per first letter
   // (accents folded, so "Él" files under E; anything else under "#").
   const letterOf = (n) => {
@@ -2425,6 +2470,40 @@ const TUNING_DEFAULTS = { ...TUNING };
 function initTuningPanel() {
   if (!tuningPanel || !tuningBtn) return;
   tuningPanel.innerHTML = "";
+  // The panel opens in the card's place: docked on the right of the graph,
+  // over the card, scrolling on its own.
+  if (detail && detail.parentNode) detail.parentNode.appendChild(tuningPanel);
+
+  const setOpen = (open) => {
+    tuningPanel.hidden = !open;
+    tuningBtn.setAttribute("aria-pressed", open ? "true" : "false");
+    if (graphArea) graphArea.classList.toggle("has-tuning", open);
+  };
+
+  // Header: title + close.
+  const top = document.createElement("div");
+  top.className = "tuning-top";
+  top.innerHTML = `<span class="tuning-title">Tuning</span>` +
+    `<button type="button" class="detail-close tuning-close" aria-label="Close tuning">×</button>`;
+  top.querySelector(".tuning-close").addEventListener("click", () => setOpen(false));
+  tuningPanel.appendChild(top);
+
+  // "Unlinked nodes" first: also show groups of 3 or fewer items not linked to
+  // the rest (left off the graph by default). Rebuilds the graph and the
+  // Threads menu, whose counts follow what's on the graph.
+  const unlinked = document.createElement("label");
+  unlinked.className = "tuning-check";
+  unlinked.title = "Also show small groups not linked to the rest";
+  unlinked.innerHTML = `<input type="checkbox" id="show-unlinked"> Unlinked nodes`;
+  const box = unlinked.querySelector("input");
+  box.checked = showIslands;
+  box.addEventListener("change", () => {
+    showIslands = box.checked;
+    if (!rawData) return;
+    resetGraph();
+    buildThreadMenu();
+  });
+  tuningPanel.appendChild(unlinked);
 
   const rows = [];  // { key, input, val } for the Reset button
   const buildRow = (parent, [key, label, min, max, step, desc]) => {
@@ -2488,11 +2567,7 @@ function initTuningPanel() {
   });
   tuningPanel.appendChild(reset);
 
-  tuningBtn.addEventListener("click", () => {
-    const show = tuningPanel.hidden;
-    tuningPanel.hidden = !show;
-    tuningBtn.setAttribute("aria-pressed", show ? "true" : "false");
-  });
+  tuningBtn.addEventListener("click", () => setOpen(tuningPanel.hidden));
 }
 initTuningPanel();
 

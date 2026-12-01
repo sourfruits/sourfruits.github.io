@@ -251,7 +251,7 @@ function renderTimeline() {
   const byYear = new Map();
   data.items.forEach((n) => {
     const p = n.period;
-    const y = p === "undated" ? "Undated" : p.slice(0, 4);
+    const y = p === "undated" ? "Pre-2022" : p.slice(0, 4);
     if (!byYear.has(y)) byYear.set(y, new Map());
     const periods = byYear.get(y);
     if (!periods.has(p)) periods.set(p, []);
@@ -259,7 +259,7 @@ function renderTimeline() {
   });
   // Undated goes first: things with no date are usually from long before
   // you started keeping track (childhood reading, etc.).
-  const years = [...byYear.keys()].sort((a, b) => (a === "Undated" ? -1 : b === "Undated" ? 1 : a.localeCompare(b)));
+  const years = [...byYear.keys()].sort((a, b) => (a === "Pre-2022" ? -1 : b === "Pre-2022" ? 1 : a.localeCompare(b)));
 
   const laneUsed = TL_LANES.map((_, li) => data.items.some((n) => n.lane === li));
   const usedCount = laneUsed.filter(Boolean).length;
@@ -361,8 +361,8 @@ function renderTimeline() {
     // as well as in the corner.
     if (!c.folded) {
       const isMonth = /^\d{4}-\d{2}$/.test(c.period);
-      const mon = isMonth ? MONTH_NAMES[parseInt(c.period.slice(5, 7), 10) - 1].slice(0, 3) : c.year === "Undated" ? "Undated" : "Month unknown";
-      const yr = firstOfYear && c.year !== "Undated"
+      const mon = isMonth ? MONTH_NAMES[parseInt(c.period.slice(5, 7), 10) - 1].slice(0, 3) : c.year === "Pre-2022" ? "Pre-2022" : "Month unknown";
+      const yr = firstOfYear && c.year !== "Pre-2022"
         ? `<button type="button" class="tl-month-year" data-year="${escapeHTML(c.year)}" title="Fold ${escapeHTML(c.year)}">${escapeHTML(c.year)}</button> ` : "";
       html.push(`<span class="tl-month" style="left:${x + 10}px">${yr}${escapeHTML(mon)}</span>`);
     } else {
@@ -432,7 +432,10 @@ function renderTimeline() {
       markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 Z" class="tl-arrowhead"/></marker></defs>`;
   // Tree elbows go in a second layer ABOVE the entries, so a selected entry's
   // tinted box never covers the little arrowhead pointing into it.
+  // Lit lines (the hovered/selected entry's) move into a middle layer: over
+  // faded entries, under highlighted ones (see .tl-lines-lit in the CSS).
   canvas.innerHTML = `<svg class="tl-lines" width="${totalW}" height="${totalH}" aria-hidden="true">${defs}</svg>` + html.join("") +
+    `<svg class="tl-lines tl-lines-lit" width="${totalW}" height="${totalH}" aria-hidden="true"></svg>` +
     `<svg class="tl-lines tl-lines-top" width="${totalW}" height="${totalH}" aria-hidden="true"></svg>`;
 
   // Lines: dot to dot — leave the source's dot, arrive at the target's dot
@@ -478,48 +481,24 @@ function renderTimeline() {
       tree = true;
       const px = a.x + 4, cx = b.x;
       d = `M${px},${a.y + 6} V${b.y - 5} Q${px},${b.y} ${px + 5},${b.y} H${cx - 2}`;
-    } else if (a.col === b.col && !a.folded && !b.folded && ex - sx > 16) {
-      // Same month but the target sits in a sub-column further right: no need
-      // to turn around, just a plain forward S-curve like any other line.
-      const run = Math.min(70, (ex - sx) * 0.4);
-      d = `M${sx},${sy} C${sx + run},${sy} ${ex - run},${b.y} ${ex},${b.y}`;
-    } else if (a.col === b.col && !a.folded && !b.folded) {
-      // Same month, target underneath (another band): out from the END like
-      // every line, round to a run halfway between the two entries, then
-      // round into the target's "→".
-      {
-        const r = 5;
-        const vx = Math.max(sx + 2, a.right);
-        // The run back sits exactly halfway between the two entries (it's a
-        // short run in the space between columns, so it clears the names).
-        const gy = (sy + b.y) / 2;
-        const hx = Math.min(vx - r, ex + 2);
-        // Same curve at both ends, mirrored: out of the source's "→" it
-        // bends round to the middle, runs across, and bends round into the
-        // target's "→".
-        // The bends are round arcs that get wider the further they travel,
-        // so a long one is a real curve (not a straight post with corners)
-        // and lines leaving the same entry spread apart instead of stacking.
-        const w = Math.min(48, 10 + Math.abs(gy - sy) * 0.3);
-        const ux = Math.max(sx, hx) + w;
-        d = `M${sx},${sy} C${ux},${sy} ${ux},${gy} ${sx},${gy} H${hx}` +
-            ` C${ex - w},${gy} ${ex - w},${b.y} ${ex},${b.y}`;
-      }
-    } else if (ex - sx <= 6) {
-      // Neighbours across a column edge: the two "→"s already (nearly) touch.
-      // A short straight join if there's any room, else no line at all.
-      // Only skip the line when both arrows sit on the same row and touch;
-      // on different rows a short S joins them (e.g. Mahjong → Cold Water).
-      if (Math.abs(b.y - sy) < 2) {
-        if (ex - sx < 2) return null;
+    } else {
+      // Every other line uses ONE curve. It always leaves the source's "→"
+      // heading right and arrives at the target's "→" from the left.
+      //   • target well ahead in time → a soft S that reads as a diagonal;
+      //   • target close, straight below, or BEHIND (same month, or an
+      //     earlier column) → the same curve, but both bends lean toward the
+      //     other row, so it turns round smoothly (no hairpin), sweeps across,
+      //     and arrives level (no dip under the target).
+      const dx = ex - sx, dy = b.y - sy;
+      if (Math.abs(dy) < 2 && dx >= 0) {
+        // Same row, target ahead: a straight join (none if the "→"s touch).
+        if (dx < 2) return null;
         d = `M${sx},${sy} L${ex},${b.y}`;
       } else {
-        d = `M${sx},${sy} C${sx + 10},${sy} ${ex - 10},${b.y} ${ex},${b.y}`;
+        const h = Math.max(30, Math.min(100, Math.abs(dx) * 0.4));   // how far each end runs level
+        const lean = Math.max(0, Math.min(0.35, (120 - dx) / 300));   // 0 when far ahead
+        d = `M${sx},${sy} C${sx + h},${sy + dy * lean} ${ex - h},${b.y - dy * lean} ${ex},${b.y}`;
       }
-    } else {
-      // Target is ahead (to the right): a plain S-curve.
-      const run = Math.min(70, (ex - sx) * 0.4);
-      d = `M${sx},${sy} C${sx + run},${sy} ${ex - run},${b.y} ${ex},${b.y}`;
     }
     return { d, tree, sx, ex, sy, ey: b.y, gx1: a.folded ? a.x : sx };
   };
@@ -627,7 +606,10 @@ const TL_V_PAD = 8;        // px above/below a month's entries
 const TL_V_HEAD = 30;      // px for the pinned band names
 const TL_V_GUTTER = 70;    // px for the pinned month labels
 const TL_V_COL_MIN = 140;  // px per band column, at least
-function tlIsVertical() { return window.matchMedia(TL_V_BREAK).matches; }
+// The vertical layout is switched off: phones get the same horizontal
+// timeline as desktop (scroll sideways through time). To bring it back,
+// return window.matchMedia(TL_V_BREAK).matches here instead.
+function tlIsVertical() { return false; }
 
 function renderTimelineVertical(data, canvas, gutter, scroller) {
   const lanes = TL_LANES.map((_, li) => li).filter((li) => data.items.some((n) => n.lane === li));
@@ -653,7 +635,7 @@ function renderTimelineVertical(data, canvas, gutter, scroller) {
     const rows = Math.max(...lanes.map((li) => items.filter((n) => n.lane === li).length));
     const h = rows * TL_V_ROW + TL_V_PAD * 2;
     html.push(`<div class="tl-v-row${ri % 2 ? "" : " is-alt"}" style="top:${y}px;height:${h}px;width:${W}px"></div>`);
-    const label = p === "undated" ? "Undated" : p.length === 4 ? p : `${MONTH_NAMES[parseInt(p.slice(5, 7), 10) - 1].slice(0, 3)} ${p.slice(0, 4)}`;
+    const label = p === "undated" ? "Pre-2022" : p.length === 4 ? p : `${MONTH_NAMES[parseInt(p.slice(5, 7), 10) - 1].slice(0, 3)} ${p.slice(0, 4)}`;
     side.push(`<span class="tl-v-when" style="top:${y + TL_V_PAD}px">${escapeHTML(label)}</span>`);
     lanes.forEach((li) => {
       // Newest at the top inside a month too: what something led to sits
@@ -781,14 +763,35 @@ function timelinePaint() {
     el.classList.toggle("has-out", nid === id && outHere);
   });
   tlRefitCurrentLinks();
+  const baseLayer = document.querySelector("#tl-canvas .tl-lines:not(.tl-lines-lit):not(.tl-lines-top)");
+  const litLayer = document.querySelector("#tl-canvas .tl-lines-lit");
   tlCache.linkEls.forEach((p) => {
     const s = p.dataset.s, t = p.dataset.t;
     const isDirect = !!direct && (s === id || t === id);
     p.classList.toggle("is-lit", isDirect);
     p.classList.toggle("is-in", isDirect && t === id);    // came from → arrives at the entry
     p.classList.toggle("is-out", isDirect && s === id);   // led to → leaves the entry
+    // Lit lines sit above faded entries; tree elbows keep their own top layer.
+    if (!p.dataset.tree && baseLayer && litLayer) {
+      const want = isDirect ? litLayer : baseLayer;
+      if (p.parentNode !== want) want.appendChild(p);
+    }
   });
-  document.querySelectorAll("#tl-canvas .tl-track").forEach((t) => t.classList.toggle("is-lit", !!direct && t.dataset.node === id));
+  (tlCache.connEls || []).forEach((p) => {
+    if (!baseLayer || !litLayer) return;
+    const want = p.classList.contains("is-lit") ? litLayer : baseLayer;
+    if (p.parentNode !== want) want.appendChild(p);
+  });
+  // An entry's own track (its aware dot → its engaged dot) is lit with it, and
+  // moves into the lit layer like any lit line, so it runs over faded entries.
+  document.querySelectorAll("#tl-canvas .tl-track").forEach((t) => {
+    const lit = !!direct && t.dataset.node === id;
+    t.classList.toggle("is-lit", lit);
+    if (baseLayer && litLayer) {
+      const want = lit ? litLayer : baseLayer;
+      if (t.parentNode !== want) want.appendChild(t);
+    }
+  });
 
   timelineEdges();
 
@@ -948,7 +951,7 @@ function timelineReveal(id, force, key) {
   const apps = tlCache && tlCache.data.byId[id];
   if (!apps) return;
   // Unfold any folded year holding one of its dots.
-  const years = apps.map((a) => (a.period === "undated" ? "Undated" : a.period.slice(0, 4)));
+  const years = apps.map((a) => (a.period === "undated" ? "Pre-2022" : a.period.slice(0, 4)));
   if (years.some((y) => tlState.folded.has(y))) {
     years.forEach((y) => tlState.folded.delete(y));
     tlCache = null;
