@@ -744,18 +744,6 @@
       ]
     },
     {
-      "id": "m-train",
-      "label": "M Train",
-      "kind": "book",
-      "creator": "Patti Smith",
-      "discovered_via": [
-        {
-          "source": "philosophy-abroad",
-          "awareDate": "2026-03"
-        }
-      ]
-    },
-    {
       "id": "after-hours-1985",
       "label": "After Hours (1985)",
       "kind": "film",
