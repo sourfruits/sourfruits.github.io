@@ -563,7 +563,14 @@ kind: school
 via:
   - engaged: 2023-08
 
-### never-let-me-go
+### the-changing-lights
+label: The Changing Lights
+kind: album
+creator: Stacey Kent
+via:
+  - source: ishiguro-never-let-me-go, engaged: 2023-05-06, note: Ishiguro wrote 3 songs on this album goateddd
+
+### ishiguro-never-let-me-go
 label: Never Let Me Go
 kind: book
 creator: Kazuo Ishiguro
