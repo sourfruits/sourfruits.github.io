@@ -956,7 +956,20 @@
       ]
     },
     {
-      "id": "never-let-me-go",
+      "id": "the-changing-lights",
+      "label": "The Changing Lights",
+      "kind": "album",
+      "creator": "Stacey Kent",
+      "discovered_via": [
+        {
+          "source": "ishiguro-never-let-me-go",
+          "engagedDate": "2023-05-06",
+          "note": "Ishiguro wrote 3 songs on this album goateddd"
+        }
+      ]
+    },
+    {
+      "id": "ishiguro-never-let-me-go",
       "label": "Never Let Me Go",
       "kind": "book",
       "creator": "Kazuo Ishiguro",
