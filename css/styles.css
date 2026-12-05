@@ -2715,39 +2715,33 @@ a.post-tag:focus-visible { color: var(--ink); }
   width: var(--graph-panel-w);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: 14px;   /* between sections: Show, Graph lines, Overall, Hub, Leaf */
+  padding: 14px 18px 16px;
   background: var(--surface);
   border-left: 1px solid var(--line);
   font-size: var(--text-small);
   overflow-y: auto;
 }
 .tuning-panel[hidden] { display: none; }
-.tuning-top { display: flex; align-items: center; justify-content: space-between; }
+/* Header: "TUNING" + × — the same label/× layout as the card's header. */
+.tuning-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: -4px;   /* a little closer to the first section than sections are to each other */
+}
 .tuning-title {
-  color: var(--muted);
+  color: var(--ink);
   font-size: var(--text-tiny);
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
 }
 .tuning-close { position: static; }
-.tuning-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
-  cursor: pointer;
-}
-/* Overall / Hub / Leaf stacked in one column (the panel is narrow). */
-.tuning-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
+/* One section = a title over its rows; every section has the same rhythm. */
 .tuning-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 .tuning-group-title {
   color: var(--muted);
@@ -2756,8 +2750,20 @@ a.post-tag:focus-visible { color: var(--ink); }
   letter-spacing: var(--tracking-caps);
   border-bottom: 1px solid var(--line);
   padding-bottom: 4px;
+  margin-bottom: 2px;
 }
-.tuning-row { display: flex; flex-direction: column; gap: 4px; }
+/* Checkbox / radio rows (Show, Graph lines). */
+.tuning-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tuning-check input { margin: 0; }
+.tuning-check.is-disabled { color: var(--muted); cursor: default; }
+/* Slider rows (Overall / Hub / Leaf). */
+.tuning-row { display: flex; flex-direction: column; gap: 2px; }
 .tuning-head { display: flex; justify-content: space-between; gap: 8px; }
 .tuning-name { color: var(--ink); }
 .tuning-val { color: var(--muted); font-variant-numeric: tabular-nums; }

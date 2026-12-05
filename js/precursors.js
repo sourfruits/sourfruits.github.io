@@ -400,6 +400,34 @@ function formatDiscoveryDate(s) {
 // view's directional treatment wholesale (arrow marker, colour, width,
 // out-degree sizing). Sources grow with out-degree via the same nodeRadius
 // growth function, and carry the list of what they led to for their detail card.
+// Which lines the graph draws when an item came to you through more than one
+// place (set in the Tuning panel):
+//   "first"   — first contact: the line with the earliest date (aware or
+//               engaged) — where it came from. The default.
+//   "all"     — every line.
+//   "engaged" — the line you actually got into it through (earliest engaged);
+//               items not yet engaged fall back to first contact.
+// Undated ("up next") lines are drawn only when an item has nothing else.
+// With "Faint second lines" on, the lines not chosen are drawn as pale threads
+// (no arrow, gentle pull) instead of being left out.
+// Dot sizes don't depend on this: they always count engaged discoveries.
+let GRAPH_LINES = "first";
+let SHOW_FAINT = false;
+function graphLineEntries(entries) {
+  if (GRAPH_LINES === "all" || entries.length <= 1) return new Set(entries);
+  const key = (s) => (String(s).toLowerCase() === "pre-2022" ? -Infinity : dayKey(s));
+  const earliest = (list, dateOf) => {
+    const dated = list.filter((d) => dateOf(d));
+    if (!dated.length) return null;
+    return dated.reduce((best, d) => (key(dateOf(d)) < key(dateOf(best)) ? d : best));
+  };
+  const first = (d) => d.awareDate || d.engagedDate;
+  const pick = (GRAPH_LINES === "engaged" && earliest(entries, (d) => d.engagedDate))
+    || earliest(entries, first)
+    || entries[0];   // all undated: the first "up next" line
+  return new Set([pick]);
+}
+
 function buildDiscovery(data) {
   const byId = new Map(data.nodes.map((n) => [n.id, n]));
   const included = new Map();  // graph node id -> node object
@@ -418,6 +446,9 @@ function buildDiscovery(data) {
     const entries = discoveredVia(n);
     if (!entries.length) return;
     include(n.id);  // every node with a discovered_via appears — orphan if all its entries are source-less
+    // Which of this node's lines the graph draws (see GRAPH_LINES); the card
+    // and the timeline always keep every line.
+    const drawn = graphLineEntries(entries.filter((dv) => dv.source && dv.source !== n.id && byId.has(dv.source)));
     entries.forEach((dv) => {
       const src = dv.source;
       if (!src || src === n.id) return;  // source-less (or self): no edge, node stays as an orphan
@@ -434,7 +465,9 @@ function buildDiscovery(data) {
       const engaged = !!dv.engagedDate;
       const strength = engaged ? "engaged" : "aware";
       include(src);
-      links.push({ source: src, target: n.id, type: "discovery", directional: true, note, strength });
+      // Lines not chosen for this view stay in as faint threads (no arrow,
+      // gentle pull), so origins that meet stay together on the graph.
+      links.push({ source: src, target: n.id, type: "discovery", directional: true, note, strength, faint: !drawn.has(dv) });
       // The source's "Led to" row shows the thread (the pull), not the story note.
       // One row per entry (per discovered thing) — never split by date.
       if (!ledTo.has(src)) ledTo.set(src, []);
@@ -491,9 +524,12 @@ function buildDiscovery(data) {
     if (!showIslands && group.length <= GRAPH_HIDE_ISLANDS_UP_TO) group.forEach((id) => hidden.add(id));
   });
 
+  // (Unlinked groups are judged on every line, so switching Graph lines never
+  // makes an item vanish.) Second lines are drawn faintly only when "Faint
+  // second lines" is on; otherwise they're left out.
   return {
     nodes: [...included.values()].filter((n) => !hidden.has(n.id)),
-    links: links.filter((l) => !hidden.has(l.source)),
+    links: links.filter((l) => !hidden.has(l.source) && (SHOW_FAINT || !l.faint)),
   };
 }
 const GRAPH_HIDE_ISLANDS_UP_TO = 3;
@@ -1150,10 +1186,12 @@ function render() {
   link.exit().remove();
   const linkEnter = link.enter().append("line").attr("class", "link");
   const linkAll = linkEnter.merge(link)
-    .attr("class", "link")
-    .attr("marker-end", (d) => (d.directional ? `url(#arrow-${d.type})` : null))
+    .attr("class", (d) => (d.faint ? "link is-faint" : "link"))
+    .attr("marker-end", (d) => (d.directional && !d.faint ? `url(#arrow-${d.type})` : null))
     .style("stroke", edgeColor)
-    .style("stroke-opacity", (d) => (d.type ? 0.85 : 0.4))
+    // Faint = a second way an item came to you (see GRAPH_LINES): a pale
+    // thread with no arrow, so the main line into each item reads first.
+    .style("stroke-opacity", (d) => (d.faint ? 0.16 : d.type ? 0.85 : 0.4))
     .style("stroke-width", (d) => (d.directional ? TUNING.linkWidth + 0.6 : TUNING.linkWidth))
     .style("stroke-dasharray", (d) => (edgeDashed(d) ? "5 4" : null));
 
@@ -1183,7 +1221,7 @@ function render() {
     g.append("stop").attr("offset", 0).style("stop-color", sc);
     g.append("stop").attr("offset", 1).style("stop-color", tc);
     d._grad = g;
-    d3.select(this).style("stroke", `url(#link-grad-${i})`).attr("marker-end", `url(#${arrowFor(tc)})`);
+    d3.select(this).style("stroke", `url(#link-grad-${i})`).attr("marker-end", d.faint ? null : `url(#${arrowFor(tc)})`);
   });
 
   // Transparent, thick hit lines so thin edges are still easy to hover.
@@ -1239,7 +1277,9 @@ function render() {
   // and the camera auto-fits to wherever the nodes actually settle.
   if (simulation) simulation.stop();
   simulation = d3.forceSimulation(graph.nodes)
-    .force("link", d3.forceLink(graph.links).id((d) => d.id).distance(TUNING.linkDistance).strength(0.5))
+    // Faint lines barely pull at all: they're drawn, but each origin keeps
+    // its own tree shape and position.
+    .force("link", d3.forceLink(graph.links).id((d) => d.id).distance(TUNING.linkDistance).strength((d) => (d.faint ? 0.005 : 0.5)))
     .force("charge", d3.forceManyBody().strength(TUNING.charge))
     .force("center", d3.forceCenter(w / 2, h / 2))
     // Gentle pull toward the middle. forceCenter only shifts the whole graph, so
@@ -2488,22 +2528,60 @@ function initTuningPanel() {
   top.querySelector(".tuning-close").addEventListener("click", () => setOpen(false));
   tuningPanel.appendChild(top);
 
-  // "Unlinked nodes" first: also show groups of 3 or fewer items not linked to
-  // the rest (left off the graph by default). Rebuilds the graph and the
-  // Threads menu, whose counts follow what's on the graph.
-  const unlinked = document.createElement("label");
-  unlinked.className = "tuning-check";
-  unlinked.title = "Also show small groups not linked to the rest";
-  unlinked.innerHTML = `<input type="checkbox" id="show-unlinked"> Unlinked nodes`;
-  const box = unlinked.querySelector("input");
-  box.checked = showIslands;
-  box.addEventListener("change", () => {
-    showIslands = box.checked;
-    if (!rawData) return;
-    resetGraph();
-    buildThreadMenu();
+  // Every block in the panel is a titled section with the same spacing:
+  // Show, Graph lines, then the slider groups (Overall / Hub / Leaf).
+  const makeSection = (titleText) => {
+    const section = document.createElement("div");
+    section.className = "tuning-section";
+    const title = document.createElement("div");
+    title.className = "tuning-group-title";
+    title.textContent = titleText;
+    section.appendChild(title);
+    return section;
+  };
+  // Any graph option change rebuilds the graph and the Threads menu (whose
+  // counts follow what's on the graph).
+  const rebuild = () => { if (rawData) { resetGraph(); buildThreadMenu(); } };
+  const checkbox = (label, title, checked, onChange) => {
+    const row = document.createElement("label");
+    row.className = "tuning-check";
+    row.title = title;
+    row.innerHTML = `<input type="checkbox"> ${label}`;
+    const input = row.querySelector("input");
+    input.checked = checked;
+    input.addEventListener("change", () => { onChange(input.checked); rebuild(); });
+    return { row, input };
+  };
+
+  // Show — what's on the graph.
+  const show = makeSection("Show");
+  const unlinked = checkbox("Unlinked nodes", "Also show small groups not linked to the rest",
+    showIslands, (on) => { showIslands = on; });
+  const faint = checkbox("Faint second lines",
+    "With First contact or Engaged: draw an item's other lines as pale threads instead of leaving them out",
+    SHOW_FAINT, (on) => { SHOW_FAINT = on; });
+  show.append(unlinked.row, faint.row);
+  tuningPanel.appendChild(show);
+
+  // Graph lines — which line to draw when an item came through more than one
+  // place (see GRAPH_LINES). "Faint second lines" only matters when it isn't
+  // "All lines", so it's greyed out then.
+  const lines = makeSection("Graph lines");
+  lines.insertAdjacentHTML("beforeend",
+    [["all", "All lines"], ["first", "First contact"], ["engaged", "Engaged"]].map(([v, label]) =>
+      `<label class="tuning-check"><input type="radio" name="graph-lines" value="${v}"${GRAPH_LINES === v ? " checked" : ""}> ${label}</label>`).join(""));
+  const syncFaint = () => {
+    faint.input.disabled = GRAPH_LINES === "all";
+    faint.row.classList.toggle("is-disabled", faint.input.disabled);
+  };
+  syncFaint();
+  lines.addEventListener("change", (e) => {
+    if (e.target.name !== "graph-lines") return;
+    GRAPH_LINES = e.target.value;
+    syncFaint();
+    rebuild();
   });
-  tuningPanel.appendChild(unlinked);
+  tuningPanel.appendChild(lines);
 
   const rows = [];  // { key, input, val } for the Reset button
   const buildRow = (parent, [key, label, min, max, step, desc]) => {
@@ -2536,21 +2614,12 @@ function initTuningPanel() {
     rows.push({ key, input, val });
   };
 
-  // One column per group (Overall / Hub / Leaf), laid out as a row along the
-  // bottom of the graph.
-  const sections = document.createElement("div");
-  sections.className = "tuning-sections";
+  // The slider groups (Overall / Hub / Leaf), each its own section.
   TUNING_GROUPS.forEach((group) => {
-    const section = document.createElement("div");
-    section.className = "tuning-section";
-    const title = document.createElement("div");
-    title.className = "tuning-group-title";
-    title.textContent = group.title;
-    section.appendChild(title);
+    const section = makeSection(group.title);
     group.controls.forEach((ctrl) => buildRow(section, ctrl));
-    sections.appendChild(section);
+    tuningPanel.appendChild(section);
   });
-  tuningPanel.appendChild(sections);
 
   // Reset every control back to the baked-in defaults.
   const reset = document.createElement("button");
