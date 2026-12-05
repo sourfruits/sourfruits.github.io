@@ -532,10 +532,10 @@ function buildDiscovery(data) {
     links: links.filter((l) => !hidden.has(l.source) && (SHOW_FAINT || !l.faint)),
   };
 }
-const GRAPH_HIDE_ISLANDS_UP_TO = 3;
+const GRAPH_HIDE_ISLANDS_UP_TO = 2;
 // The "Unlinked nodes" checkbox at the top of the Tuning panel puts them back
 // (see initTuningPanel).
-let showIslands = true;
+let showIslands = false;
 
 // --- rendering ------------------------------------------------------------
 
