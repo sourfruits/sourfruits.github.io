@@ -91,6 +91,28 @@ People and places: person, school, class, platform, period | #8a63ad
 Books and writers: book, writer, philosopher | #3f9471
 Films and directors: film, tv, director | #4676b3
 
+### kierkegaard-fear-and-trembling
+label: Fear and Trembling
+kind: book
+creator: Soren Kierkegaard
+via:
+  - source: camus-the-myth-of-sisyphus, aware: 2026-12-04, note: "philosophical suicide or intellectual humility?"
+
+### kierkegaard-lily-of-the-field
+label: The Lily of the Field and the Bird of the Air
+kind: book
+creator: Soren Kierkegaard
+via:
+  - source: camus-the-myth-of-sisyphus, aware: 2026-12-04, note: "Kierkegaard's version of joy via nature"
+connections:
+  - to: henry-david-thoreau, note: "Kirmmse's translation notes on natural epiphany"
+
+### henry-david-thoreau
+label: Henry David Thoreau
+kind: writer
+via:
+  - source: william-wordsworth, aware: 2026-11-19, note: "American successor", thread: Nature
+
 ### empyrean-isles
 label: Empyrean Isles
 kind: album
