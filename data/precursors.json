@@ -30,6 +30,51 @@
   },
   "nodes": [
     {
+      "id": "kierkegaard-fear-and-trembling",
+      "label": "Fear and Trembling",
+      "kind": "book",
+      "creator": "Soren Kierkegaard",
+      "discovered_via": [
+        {
+          "source": "camus-the-myth-of-sisyphus",
+          "awareDate": "2026-12-04",
+          "note": "philosophical suicide or intellectual humility?"
+        }
+      ]
+    },
+    {
+      "id": "kierkegaard-lily-of-the-field",
+      "label": "The Lily of the Field and the Bird of the Air",
+      "kind": "book",
+      "creator": "Soren Kierkegaard",
+      "discovered_via": [
+        {
+          "source": "camus-the-myth-of-sisyphus",
+          "awareDate": "2026-12-04",
+          "note": "Kierkegaard's version of joy via nature"
+        }
+      ],
+      "connections": [
+        {
+          "to": "henry-david-thoreau",
+          "note": "Kirmmse's translation notes on natural epiphany"
+        }
+      ]
+    },
+    {
+      "id": "henry-david-thoreau",
+      "label": "Henry David Thoreau",
+      "kind": "writer",
+      "discovered_via": [
+        {
+          "source": "william-wordsworth",
+          "awareDate": "2026-11-19",
+          "thread": "Nature",
+          "note": "American successor"
+        }
+      ]
+    },
+    {
       "id": "empyrean-isles",
       "label": "Empyrean Isles",
       "kind": "album",
