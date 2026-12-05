@@ -535,7 +535,7 @@ function buildDiscovery(data) {
 const GRAPH_HIDE_ISLANDS_UP_TO = 3;
 // The "Unlinked nodes" checkbox at the top of the Tuning panel puts them back
 // (see initTuningPanel).
-let showIslands = false;
+let showIslands = true;
 
 // --- rendering ------------------------------------------------------------
 
