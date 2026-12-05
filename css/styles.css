@@ -2294,8 +2294,8 @@ a.post-tag:focus-visible { color: var(--ink); }
    highlighted (hover, click or a thread), its lit lines come up to full. */
 .link { opacity: 0.7; }
 #graph.has-focus .link:not(.is-hover-dim):not(.is-hover-near):not(.is-thread-dim) { opacity: 1; }
-.node.is-hover-dim { opacity: 0.4; }
-.link.is-hover-dim { opacity: 0.25; }
+.node.is-hover-dim { opacity: 0.15; }
+.link.is-hover-dim { opacity: 0.08; }
 /* Two steps from the focus: faded only slightly, so the wider context stays readable. */
 .node.is-hover-near { opacity: 0.75; }
 .link.is-hover-near { opacity: 0.55; }

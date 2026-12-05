@@ -474,17 +474,17 @@ via:                             # optional — how you came to it; one "- " ite
   - source: philosophy-abroad, aware: 2024, engaged: 2026-03, thread: existential fiction, note: Read for class
   - engaged: 2026-05             # every field optional, but an entry can't be empty
 connections:                     # optional — always after via:; one "- " item per line
-  - to: after-hours, note: how the two connect    # the note is required
+  - to: after-hours, date: 2026-11, note: how the two connect    # note required; date optional
 ```
 
 Format rules: blank lines and `#` comments are ignored; a value containing a comma
 must be double-quoted (`note: "Girl, so confusing"`); dates are `YYYY`, `YYYY-MM`,
 or `YYYY-MM-DD`; a `via:` entry needs at least one field; a connection needs `to`
-and `note`. `precursors.txt` opens with a commented template using every field as
+and `note` (`date` is optional). `precursors.txt` opens with a commented template using every field as
 a cheat-sheet.
 
 The fields below describe both the `.txt` keys and the JSON they compile to
-(`connections` → `{ to, note }`; `via` → `discovered_via`, with
+(`connections` → `{ to, note, date? }`; `via` → `discovered_via`, with
 `aware`/`engaged` becoming `awareDate`/`engagedDate`).
 
 **Node fields:**
@@ -505,8 +505,9 @@ The fields below describe both the `.txt` keys and the JSON they compile to
   as the "dir." line (for a `film`) or "by" line (otherwise). If another node has
   exactly this name (`creator: Fyodor Dostoevsky`), the byline links to it, and
   what this work led you to also counts toward that person's dot size.
-- `connections` — other nodes this one is related to, each `{ to, note }`. The note
-  (required) says *how* they're connected. No direction and no types: write it on
+- `connections` — other nodes this one is related to, each `{ to, note, date? }`. The note
+  (required) says *how* they're connected; the optional `date` is when you noticed the
+  connection, shown after the other item's name on the card (the Timeline line is undated). No direction and no types: write it on
   either item and it shows on both. Rule of thumb: if one item led you to the
   other, that's a `via:` line (put the reason in its note), not a connection.
 - `discovered_via` — optional. An **array** of discovery events (a thing can be

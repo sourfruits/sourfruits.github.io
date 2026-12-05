@@ -132,7 +132,8 @@
       "connections": [
         {
           "to": "gillian-welch",
-          "note": "2026-11-26 Heard Welch and Emmylou Harris sing the soundtrack on mom's radio"
+          "note": "Heard Welch and Emmylou Harris sing the soundtrack on mom's radio",
+          "date": "2026-11-26"
         }
       ]
     },
@@ -855,6 +856,19 @@
       ]
     },
     {
+      "id": "orthodoxy",
+      "label": "Orthodoxy",
+      "kind": "book",
+      "creator": "G. K. Chesterton",
+      "discovered_via": [
+        {
+          "source": "mere-christianity",
+          "awareDate": "2026-04-17",
+          "thread": "Faith"
+        }
+      ]
+    },
+    {
       "id": "ghost-dog-1999",
       "label": "Ghost Dog: The Way of the Samurai (1999)",
       "kind": "film",
@@ -980,6 +994,18 @@
       ]
     },
     {
+      "id": "mere-christianity",
+      "label": "Mere Christianity",
+      "kind": "book",
+      "creator": "C. S. Lewis",
+      "discovered_via": [
+        {
+          "source": "cs-lewis",
+          "engagedDate": "2024-10-28"
+        }
+      ]
+    },
+    {
       "id": "gaffney-fws",
       "label": "Gaffney FWS",
       "kind": "class",
@@ -1088,6 +1114,16 @@
         {
           "engagedDate": "2022-06",
           "note": "RMP glory days"
+        }
+      ]
+    },
+    {
+      "id": "cs-lewis",
+      "label": "C. S. Lewis",
+      "kind": "writer",
+      "discovered_via": [
+        {
+          "engagedDate": "pre-2022"
         }
       ]
     },

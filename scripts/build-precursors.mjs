@@ -3,7 +3,7 @@
 //
 // precursors.txt is the hand-edited source; this script compiles it into
 // data/precursors.json in the EXACT shape the site already reads (see
-// js/precursors.js) — connections as { to, note } and discovered_via (from the
+// js/precursors.js) — connections as { to, note, date? } and discovered_via (from the
 // "via:" block) as { source?, awareDate?, engagedDate?, thread?, note? }.
 // Same relationship as
 // data/posts/*.md → data/posts.json (see build-posts.mjs).
@@ -24,7 +24,9 @@
 //     - source: some-id, aware: 2023-04, engaged: 2026-05, thread: x, note: y
 //                               own indented "- " line. Write it before connections.
 //   connections:                optional; each item on its own indented "- " line
-//     - to: other-id, note: how the two connect      (the note is required)
+//     - to: other-id, date: 2026-11, note: how the two connect
+//                               (the note is required; date is optional — when
+//                               you noticed the connection)
 //
 // Blank lines and lines starting with "#" are ignored. A value containing a comma
 // must be quoted ("...") so the comma isn't read as a field separator.
@@ -53,7 +55,7 @@ const ID_RE = /^[A-Za-z0-9._-]+$/;
 // things from before you started logging (shown in the Pre-2022 column).
 const DATE_RE = /^(?:\d{4}(?:-\d{2}){0,2}|pre-2022)$/;
 
-const CONN_KEYS = ["to", "note"];
+const CONN_KEYS = ["to", "date", "note"];
 const DISC_KEYS = ["source", "aware", "engaged", "thread", "note"];
 
 // Strip surrounding double-quotes from a value; leave a bare value as-is (only
@@ -257,7 +259,12 @@ function build(records) {
       if (!c.to) throw new Error(`${cctx}: connection is missing "to"`);
       if (!ID_RE.test(c.to)) throw new Error(`${cctx}: invalid "to" id "${c.to}"`);
       if (!c.note) throw new Error(`${cctx}: connection to "${c.to}" needs a note saying how the two connect`);
-      conns.push({ to: c.to, note: c.note });
+      if (c.date && !DATE_RE.test(c.date)) {
+        throw new Error(`${cctx}: invalid date "${c.date}" (use YYYY, YYYY-MM, YYYY-MM-DD, or pre-2022)`);
+      }
+      const conn = { to: c.to, note: c.note };
+      if (c.date) conn.date = c.date;
+      conns.push(conn);
     }
     if (conns.length) node.connections = conns;
 

@@ -403,15 +403,15 @@ function formatDiscoveryDate(s) {
 // Which lines the graph draws when an item came to you through more than one
 // place (set in the Tuning panel):
 //   "first"   — first contact: the line with the earliest date (aware or
-//               engaged) — where it came from. The default.
-//   "all"     — every line.
+//               engaged) — where it came from.
+//   "all"     — every line. The default.
 //   "engaged" — the line you actually got into it through (earliest engaged);
 //               items not yet engaged fall back to first contact.
 // Undated ("up next") lines are drawn only when an item has nothing else.
 // With "Faint second lines" on, the lines not chosen are drawn as pale threads
 // (no arrow, gentle pull) instead of being left out.
 // Dot sizes don't depend on this: they always count engaged discoveries.
-let GRAPH_LINES = "first";
+let GRAPH_LINES = "all";
 let SHOW_FAINT = false;
 function graphLineEntries(entries) {
   if (GRAPH_LINES === "all" || entries.length <= 1) return new Set(entries);
@@ -753,17 +753,20 @@ detail.addEventListener("click", (e) => {
 });
 
 // Every connection touching this node, from either end (a connection is written
-// on one item but belongs to both), merged per other item: [{ other, notes }].
+// on one item but belongs to both), merged per other item:
+// [{ other, notes, date }] — date is the earliest optional connection date.
 function connectedTo(node) {
   const byOther = new Map();
-  const add = (otherId, note) => {
+  const add = (otherId, note, date) => {
     const other = nodeById[otherId];
     if (!other || other.id === node.id) return;
-    if (!byOther.has(other.id)) byOther.set(other.id, { other, notes: [] });
-    if (note && !byOther.get(other.id).notes.includes(note)) byOther.get(other.id).notes.push(note);
+    if (!byOther.has(other.id)) byOther.set(other.id, { other, notes: [], date: "" });
+    const e = byOther.get(other.id);
+    if (note && !e.notes.includes(note)) e.notes.push(note);
+    if (date && (!e.date || date < e.date)) e.date = date;
   };
-  (node.connections || []).forEach((c) => add(c.to, c.note));
-  rawData.nodes.forEach((n) => (n.connections || []).forEach((c) => { if (c.to === node.id) add(n.id, c.note); }));
+  (node.connections || []).forEach((c) => add(c.to, c.note, c.date));
+  rawData.nodes.forEach((n) => (n.connections || []).forEach((c) => { if (c.to === node.id) add(n.id, c.note, c.date); }));
   return [...byOther.values()];
 }
 
@@ -1003,9 +1006,12 @@ function openDetail(node, event, skipCamera) {
   if (linked.length) {
     // Same row format as the "Discovered via" list above: the name in its
     // category colour, then the note as a quote bar in that colour.
-    const rows = linked.map(({ other, notes }) =>
+    // An optional connection date (when you noticed it) rides after the name,
+    // styled like a discovery row's date.
+    const rows = linked.map(({ other, notes, date }) =>
       `<li><div class="detail-dv-name">` +
         `<span class="detail-source-link" style="color:${nodeColor(other)}" data-node-id="${escapeHTML(other.id)}" role="button" tabindex="0" title="Open ${escapeHTML(other.label)}">${escapeHTML(other.label)}</span>` +
+        (date ? `&nbsp;· <span class="detail-dv-date">${escapeHTML(formatDiscoveryDate(date))}</span>` : "") +
       `</div>` +
       notes.map((n) => `<div class="detail-meta-note" style="border-left-color:${nodeColor(other)}">${escapeHTML(n)}</div>`).join("") +
       `</li>`);
@@ -1377,6 +1383,14 @@ function applyFocus() {
       const s = idOf(l.source), t = idOf(l.target);
       return s !== focusId && t !== focusId && (ring(s) === 3 || ring(t) === 3);
     });
+  // Lit lines draw over faded ones, and the focus's own lines over everything,
+  // so faded lines that cross them pass underneath.
+  if (hoverKeep) {
+    linkLayer.selectAll("line.link.is-hover-near").raise();
+    linkLayer.selectAll("line.link")
+      .filter((l) => idOf(l.source) === focusId || idOf(l.target) === focusId)
+      .raise();
+  }
   svg.classed("has-focus", !!(hoverKeep || threadKeep));
   updateLabelVisibility();
 }
