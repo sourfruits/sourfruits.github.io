@@ -403,15 +403,15 @@ function formatDiscoveryDate(s) {
 // Which lines the graph draws when an item came to you through more than one
 // place (set in the Tuning panel):
 //   "first"   — first contact: the line with the earliest date (aware or
-//               engaged) — where it came from.
-//   "all"     — every line. The default.
+//               engaged) — where it came from. The default.
+//   "all"     — every line.
 //   "engaged" — the line you actually got into it through (earliest engaged);
 //               items not yet engaged fall back to first contact.
 // Undated ("up next") lines are drawn only when an item has nothing else.
 // With "Faint second lines" on, the lines not chosen are drawn as pale threads
 // (no arrow, gentle pull) instead of being left out.
 // Dot sizes don't depend on this: they always count engaged discoveries.
-let GRAPH_LINES = "all";
+let GRAPH_LINES = "first";
 let SHOW_FAINT = false;
 function graphLineEntries(entries) {
   if (GRAPH_LINES === "all" || entries.length <= 1) return new Set(entries);
@@ -506,11 +506,17 @@ function buildDiscovery(data) {
     node.growth = g;
   });
 
-  // Small islands (a group of GRAPH_HIDE_ISLANDS_UP_TO items or fewer, not
-  // linked to anything else) are left off the graph so it stays one readable
-  // web. They still appear in the Timeline, the List and on cards.
+  // Second lines are drawn faintly only when "Faint second lines" is on;
+  // otherwise they're left out.
+  const drawn = links.filter((l) => SHOW_FAINT || !l.faint);
+
+  // Islands (a group of islandMaxSize items or fewer, not linked to anything
+  // else) are left off the graph so it stays one readable web. They still
+  // appear in the Timeline, the List and on cards. They're judged on the lines
+  // actually drawn: with First contact, a group joined to the rest only by a
+  // second line is an island too, since nothing on screen links it.
   const adj = new Map([...included.keys()].map((id) => [id, []]));
-  links.forEach((l) => { adj.get(l.source).push(l.target); adj.get(l.target).push(l.source); });
+  drawn.forEach((l) => { adj.get(l.source).push(l.target); adj.get(l.target).push(l.source); });
   const hidden = new Set(), seen = new Set();
   included.forEach((_, start) => {
     if (seen.has(start)) return;
@@ -521,19 +527,17 @@ function buildDiscovery(data) {
         if (!seen.has(next)) { seen.add(next); group.push(next); stack.push(next); }
       });
     }
-    if (!showIslands && group.length <= GRAPH_HIDE_ISLANDS_UP_TO) group.forEach((id) => hidden.add(id));
+    if (!showIslands && group.length <= islandMaxSize) group.forEach((id) => hidden.add(id));
   });
 
-  // (Unlinked groups are judged on every line, so switching Graph lines never
-  // makes an item vanish.) Second lines are drawn faintly only when "Faint
-  // second lines" is on; otherwise they're left out.
   return {
     nodes: [...included.values()].filter((n) => !hidden.has(n.id)),
-    links: links.filter((l) => !hidden.has(l.source) && (SHOW_FAINT || !l.faint)),
+    links: drawn.filter((l) => !hidden.has(l.source)),
   };
 }
-const GRAPH_HIDE_ISLANDS_UP_TO = 2;
-// The "Unlinked nodes" checkbox at the top of the Tuning panel puts them back
+// Largest group that still counts as an island (the "Island size" slider).
+let islandMaxSize = 4;
+// Unticking "Hide islands" at the top of the Tuning panel puts them back
 // (see initTuningPanel).
 let showIslands = false;
 
@@ -1443,6 +1447,38 @@ function positionLabels(nodes, labelSel) {
     }
     return false;
   };
+  // Screen-space segment of every drawn line. Labels prefer a spot no line
+  // runs through (a softer rule than labels and dots: if every spot has a
+  // line, the label still shows).
+  const segs = linkLayer.selectAll("line.link").data()
+    .filter((l) => l.source && l.target && l.source.x != null && l.target.x != null)
+    .map((l) => {
+      const [x1, y1] = t.apply([l.source.x, l.source.y]);
+      const [x2, y2] = t.apply([l.target.x, l.target.y]);
+      return { a: l.source, b: l.target, x1, y1, x2, y2 };
+    });
+  // Does segment s pass through box b? (Clip the segment against the box.)
+  const segInBox = (sg, b) => {
+    const dx = sg.x2 - sg.x1, dy = sg.y2 - sg.y1;
+    let t0 = 0, t1 = 1;
+    for (const [p, q] of [[-dx, sg.x1 - b.x0], [dx, b.x1 - sg.x1], [-dy, sg.y1 - b.y0], [dy, b.y1 - sg.y1]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      const r = q / p;
+      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    return true;
+  };
+  // A line through the label. Shrunk a pixel so a line grazing an edge is OK;
+  // a hub's own lines are ignored when its name sits on its own dot.
+  const crossesLine = (b, self, onDot) => {
+    const inner = { x0: b.x0 + 1, y0: b.y0 + 1, x1: b.x1 - 1, y1: b.y1 - 1 };
+    for (const sg of segs) {
+      if (onDot && (sg.a === self || sg.b === self)) continue;
+      if (segInBox(sg, inner)) return true;
+    }
+    return false;
+  };
 
   for (const d of order) {
     const el = elById.get(d);
@@ -1473,10 +1509,13 @@ function positionLabels(nodes, labelSel) {
         const len = Math.hypot(dx, dy) || 1;
         ux = dx / len; uy = dy / len;
       }
-      spots.push([ux, uy, gap], [1, 0, gap], [-1, 0, gap], [0, 1, gap], [0, -1, gap]);
+      spots.push([ux, uy, gap], [1, 0, gap], [-1, 0, gap], [0, 1, gap], [0, -1, gap],
+                 [0.7, -0.7, gap], [-0.7, -0.7, gap], [0.7, 0.7, gap], [-0.7, 0.7, gap]);
     }
 
-    let chosen = null, first = null;
+    // Best spot that's clear of labels, dots and lines; failing that, the best
+    // one clear of labels and dots (a line through it is allowed).
+    let chosen = null, lined = null, first = null;
     for (const [ux, uy, g] of spots) {
       const x = c.x + ux * g, y = c.y + uy * g;
       const anchor = ux > 0.25 ? "start" : ux < -0.25 ? "end" : "middle";
@@ -1485,8 +1524,11 @@ function positionLabels(nodes, labelSel) {
       const y0 = base === "hanging" ? y : base === "auto" ? y - h : y - h / 2;
       const box = { x, y, anchor, base, x0, y0, x1: x0 + w, y1: y0 + h };
       if (!first) first = box;
-      if (!hits(box) && (isHub(d) || !coversNode(box, d))) { chosen = box; break; }
+      if (hits(box) || (!isHub(d) && coversNode(box, d))) continue;
+      if (!crossesLine(box, d, g === 0)) { chosen = box; break; }
+      if (!lined) lined = box;
     }
+    if (!chosen) chosen = lined;
 
     // Eligible = hub, or a leaf big enough on screen (see labelVisible), or
     // hovered. A label with no free spot is hidden, unless it's hovered or its
@@ -1691,7 +1733,7 @@ function collectThreads() {
   (rawData && rawData.nodes ? rawData.nodes : []).forEach((n) => {
     discoveredVia(n).forEach((d) => { if (d.thread) threads.set(threadKey(d.thread), threadName(d.thread)); });
   });
-  // Count only what's on the graph right now: with "Unlinked nodes" off, items
+  // Count only what's on the graph right now: with "Hide islands" on, items
   // left off the graph don't count, and a thread with nothing visible is left
   // out of the menu altogether.
   const visible = new Set(buildDiscovery(rawData).nodes.map((n) => n.id));
@@ -2521,6 +2563,43 @@ const LAYOUT_KEYS = new Set(["charge", "linkDistance", "collidePad", "gravity"])
 // Snapshot of the baked-in defaults, so the Reset button can restore them.
 const TUNING_DEFAULTS = { ...TUNING };
 
+// How far along its track a slider is, for the filled part of the track (CSS
+// reads --fill; Firefox draws it itself with ::-moz-range-progress).
+function sliderFill(input) {
+  const min = +input.min, max = +input.max;
+  input.style.setProperty("--fill", `${((+input.value - min) / (max - min || 1)) * 100}%`);
+}
+
+// One slider row: name and value on a line, the slider under them.
+// onChange gets the new number on every move.
+function sliderRow(label, min, max, step, value, desc, onChange) {
+  const row = document.createElement("label");
+  row.className = "tuning-row";
+  if (desc) row.title = desc;   // brief explanation on hover
+  const head = document.createElement("div");
+  head.className = "tuning-head";
+  const name = document.createElement("span");
+  name.className = "tuning-name";
+  name.textContent = label;
+  const val = document.createElement("span");
+  val.className = "tuning-val";
+  val.textContent = value;
+  head.append(name, val);
+  const input = document.createElement("input");
+  input.type = "range";
+  input.min = min; input.max = max; input.step = step;
+  input.value = value;
+  sliderFill(input);
+  input.addEventListener("input", () => {
+    const v = parseFloat(input.value);
+    val.textContent = v;
+    sliderFill(input);
+    onChange(v);
+  });
+  row.append(head, input);
+  return { row, input, val };
+}
+
 function initTuningPanel() {
   if (!tuningPanel || !tuningBtn) return;
   tuningPanel.innerHTML = "";
@@ -2569,12 +2648,22 @@ function initTuningPanel() {
 
   // Show — what's on the graph.
   const show = makeSection("Show");
-  const unlinked = checkbox("Unlinked nodes", "Also show small groups not linked to the rest",
-    showIslands, (on) => { showIslands = on; });
+  const islands = checkbox("Hide islands", "Leave off small groups not linked to the rest (they stay in the Timeline and List)",
+    !showIslands, (on) => { showIslands = !on; syncIslands(); });
   const faint = checkbox("Faint second lines",
     "With First contact or Engaged: draw an item's other lines as pale threads instead of leaving them out",
     SHOW_FAINT, (on) => { SHOW_FAINT = on; });
-  show.append(unlinked.row, faint.row);
+  // Island size: the biggest group that still counts as an island. Greyed out
+  // while "Hide islands" is off, since nothing is hidden then.
+  const islandSize = sliderRow("Island size", 1, 10, 1, islandMaxSize,
+    "Groups this size or smaller, not linked to the rest, count as islands and are hidden",
+    (v) => { islandMaxSize = v; rebuild(); });
+  const syncIslands = () => {
+    islandSize.input.disabled = showIslands;
+    islandSize.row.classList.toggle("is-disabled", showIslands);
+  };
+  syncIslands();
+  show.append(islands.row, islandSize.row, faint.row);
   tuningPanel.appendChild(show);
 
   // Graph lines — which line to draw when an item came through more than one
@@ -2599,33 +2688,15 @@ function initTuningPanel() {
 
   const rows = [];  // { key, input, val } for the Reset button
   const buildRow = (parent, [key, label, min, max, step, desc]) => {
-    const row = document.createElement("label");
-    row.className = "tuning-row";
-    if (desc) row.title = desc;   // brief explanation on hover
-    const head = document.createElement("div");
-    head.className = "tuning-head";
-    const name = document.createElement("span");
-    name.className = "tuning-name";
-    name.textContent = label;
-    const val = document.createElement("span");
-    val.className = "tuning-val";
-    val.textContent = TUNING[key];
-    head.append(name, val);
-    const input = document.createElement("input");
-    input.type = "range";
-    input.min = min; input.max = max; input.step = step;
-    input.value = TUNING[key];
-    input.addEventListener("input", () => {
-      TUNING[key] = parseFloat(input.value);
-      val.textContent = TUNING[key];
+    const r = sliderRow(label, min, max, step, TUNING[key], desc, (v) => {
+      TUNING[key] = v;
       if (!rawData) return;
       // Force knobs re-lay-out; visual knobs update in place (layout stays put).
       if (LAYOUT_KEYS.has(key)) render();
       else refreshVisuals();
     });
-    row.append(head, input);
-    parent.appendChild(row);
-    rows.push({ key, input, val });
+    parent.appendChild(r.row);
+    rows.push({ key, input: r.input, val: r.val });
   };
 
   // The slider groups (Overall / Hub / Leaf), each its own section.
@@ -2645,6 +2716,7 @@ function initTuningPanel() {
       TUNING[key] = TUNING_DEFAULTS[key];
       input.value = TUNING_DEFAULTS[key];
       val.textContent = TUNING_DEFAULTS[key];
+      sliderFill(input);
     });
     if (rawData) render();
   });

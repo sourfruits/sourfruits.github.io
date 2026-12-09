@@ -2715,7 +2715,7 @@ a.post-tag:focus-visible { color: var(--ink); }
   width: var(--graph-panel-w);
   display: flex;
   flex-direction: column;
-  gap: 14px;   /* between sections: Show, Graph lines, Overall, Hub, Leaf */
+  gap: 12px;   /* between sections: Show, Graph lines, Overall, Hub, Leaf */
   padding: 14px 18px 16px;
   background: var(--surface);
   border-left: 1px solid var(--line);
@@ -2741,7 +2741,7 @@ a.post-tag:focus-visible { color: var(--ink); }
 .tuning-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 6px;   /* one rhythm: title → first control, and control → control */
 }
 .tuning-group-title {
   color: var(--muted);
@@ -2750,9 +2750,9 @@ a.post-tag:focus-visible { color: var(--ink); }
   letter-spacing: var(--tracking-caps);
   border-bottom: 1px solid var(--line);
   padding-bottom: 4px;
-  margin-bottom: 2px;
 }
-/* Checkbox / radio rows (Show, Graph lines). */
+/* Checkbox / radio rows (Show, Graph lines). Ink, like the sliders, rather
+   than the browser's own blue. */
 .tuning-check {
   display: flex;
   align-items: center;
@@ -2760,14 +2760,60 @@ a.post-tag:focus-visible { color: var(--ink); }
   color: var(--ink);
   cursor: pointer;
 }
-.tuning-check input { margin: 0; }
+.tuning-check input { margin: 0; accent-color: var(--ink); }
 .tuning-check.is-disabled { color: var(--muted); cursor: default; }
-/* Slider rows (Overall / Hub / Leaf). */
-.tuning-row { display: flex; flex-direction: column; gap: 2px; }
-.tuning-head { display: flex; justify-content: space-between; gap: 8px; }
+/* Slider rows (Overall / Hub / Leaf, Island size): name and value on one line,
+   a hairline track under them that fills in ink up to a small open dot. */
+.tuning-row { display: flex; flex-direction: column; gap: 0; }
+.tuning-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .tuning-name { color: var(--ink); }
-.tuning-val { color: var(--muted); font-variant-numeric: tabular-nums; }
-.tuning-row input[type="range"] { width: 100%; margin: 0; }
+.tuning-val { color: var(--muted); font-size: var(--text-tiny); font-variant-numeric: tabular-nums; }
+.tuning-row input[type="range"] {
+  --fill: 50%;   /* set from JS: how far along the track the value is */
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;   /* hit area; the visible track is 2px */
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.tuning-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
+}
+.tuning-row input[type="range"]::-moz-range-track { height: 2px; border-radius: 2px; background: var(--line); }
+.tuning-row input[type="range"]::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--ink); }
+.tuning-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;   /* centre on the 2px track */
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.12s ease;
+}
+.tuning-row input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.12s ease;
+}
+.tuning-row input[type="range"]:hover::-webkit-slider-thumb,
+.tuning-row input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+.tuning-row input[type="range"]:hover::-moz-range-thumb,
+.tuning-row input[type="range"]:active::-moz-range-thumb { transform: scale(1.2); }
+.tuning-row input[type="range"]:focus { outline: none; }
+.tuning-row input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.35); }
+.tuning-row input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.35); }
+.tuning-row.is-disabled { opacity: 0.4; }
+.tuning-row.is-disabled input[type="range"] { cursor: default; }
 .tuning-reset {
   align-self: flex-start;   /* button-sized, not stretched across the bar */
   padding: 7px 10px;
