@@ -220,6 +220,13 @@ via:
   - source: gerard-manley-hopkins, engaged: 2026-11-12, thread: Poetry, note: "Victorian inspiration, 'A Better Resurrection'"
   - source: voice-lessons, aware: 2026-11-11, note: "Assigned art song: When I am dead, my dearest by Samuel Coleridge-Taylor"
 
+### innocence-of-father-brown
+label: The Innocence of Father Brown
+kind: book
+creator: G. K. Chesterton
+via:
+  - source: columbo-murder-by-the-book-1971, aware: 2026-04, engaged: 2026-11-10, thread: Murder mystery, note: "looking for murder mysteries, found upon the og archetype"
+
 ### the-friends-of-eddie-coyle-1973
 label: The Friends of Eddie Coyle (1973)
 kind: film
@@ -482,6 +489,13 @@ creator: Martin Scorsese
 via:
   - source: letterboxd, engaged: 2026-03-27, note: Might have been through Collateral one night thread? (actually pretty sure)
 
+### columbo-murder-by-the-book-1971
+label: "Columbo: Murder by the Book (1971)"
+kind: film
+creator: Steven Spielberg
+via:
+  - source: monk-2002, engaged: 2026-04-03, note: Unsure connection
+
 ### brazil-1985
 label: Brazil (1985)
 kind: film
@@ -516,6 +530,7 @@ kind: book
 creator: G. K. Chesterton
 via:
   - source: mere-christianity, aware: 2026-04-17, thread: Faith
+  - source: innocence-of-father-brown, note: parables of paradox
 
 ### ghost-dog-1999
 label: Ghost Dog: The Way of the Samurai (1999)
@@ -588,6 +603,12 @@ creator: C. S. Lewis
 via:
   - source: cs-lewis, engaged: 2024-10-28
 
+### monk-2002
+label: Monk (2002)
+kind: tv
+via:
+  - source: chairs, engaged: 2024-04
+
 ### gaffney-fws
 label: Gaffney FWS
 kind: class
@@ -655,6 +676,12 @@ via:
 ### cs-lewis
 label: C. S. Lewis
 kind: writer
+via:
+  - engaged: pre-2022
+
+### chairs
+label: Chairs
+kind: person
 via:
   - engaged: pre-2022
 

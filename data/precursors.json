@@ -301,6 +301,21 @@
       ]
     },
     {
+      "id": "innocence-of-father-brown",
+      "label": "The Innocence of Father Brown",
+      "kind": "book",
+      "creator": "G. K. Chesterton",
+      "discovered_via": [
+        {
+          "source": "columbo-murder-by-the-book-1971",
+          "awareDate": "2026-04",
+          "engagedDate": "2026-11-10",
+          "thread": "Murder mystery",
+          "note": "looking for murder mysteries, found upon the og archetype"
+        }
+      ]
+    },
+    {
       "id": "the-friends-of-eddie-coyle-1973",
       "label": "The Friends of Eddie Coyle (1973)",
       "kind": "film",
@@ -803,6 +818,19 @@
       ]
     },
     {
+      "id": "columbo-murder-by-the-book-1971",
+      "label": "Columbo: Murder by the Book (1971)",
+      "kind": "film",
+      "creator": "Steven Spielberg",
+      "discovered_via": [
+        {
+          "source": "monk-2002",
+          "engagedDate": "2026-04-03",
+          "note": "Unsure connection"
+        }
+      ]
+    },
+    {
       "id": "brazil-1985",
       "label": "Brazil (1985)",
       "kind": "film",
@@ -865,6 +893,10 @@
           "source": "mere-christianity",
           "awareDate": "2026-04-17",
           "thread": "Faith"
+        },
+        {
+          "source": "innocence-of-father-brown",
+          "note": "parables of paradox"
         }
       ]
     },
@@ -1006,6 +1038,17 @@
       ]
     },
     {
+      "id": "monk-2002",
+      "label": "Monk (2002)",
+      "kind": "tv",
+      "discovered_via": [
+        {
+          "source": "chairs",
+          "engagedDate": "2024-04"
+        }
+      ]
+    },
+    {
       "id": "gaffney-fws",
       "label": "Gaffney FWS",
       "kind": "class",
@@ -1121,6 +1164,16 @@
       "id": "cs-lewis",
       "label": "C. S. Lewis",
       "kind": "writer",
+      "discovered_via": [
+        {
+          "engagedDate": "pre-2022"
+        }
+      ]
+    },
+    {
+      "id": "chairs",
+      "label": "Chairs",
+      "kind": "person",
       "discovered_via": [
         {
           "engagedDate": "pre-2022"
